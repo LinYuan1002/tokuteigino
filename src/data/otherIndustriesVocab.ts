@@ -1900,7 +1900,7 @@ export const OTHER_INDUSTRY_VOCAB: OtherIndustryVocabItem[] = [
     topicVi: 'Chăn nuôi & Đóng gói',
     kanji: '集卵',
     reading: 'しゅうらん',
-    romaji: 'shuurann',
+    romaji: 'shuuran',
     meaningVi: 'Thu gom trứng (trong trang trại gà đẻ trứng)',
     exampleJa: '毎日決まった時間に集卵し、ひび割れ卵や汚卵を取り除きます。',
     exampleVi: 'Thu gom trứng vào giờ cố định mỗi ngày và loại bỏ trứng nứt vỏ, trứng bẩn.',

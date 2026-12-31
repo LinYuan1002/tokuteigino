@@ -418,7 +418,7 @@ export const EXPAND_BATCH_2_VOCAB: OtherIndustryVocabItem[] = [
     topicVi: 'An toàn & Kiểm tra chất lượng',
     kanji: '資機材管理',
     reading: 'しきざいかんり',
-    romaji: 'shizai kizai kanri',
+    romaji: 'shikizai kanri',
     meaningVi: 'Quản lý, rửa sạch và sắp xếp dụng cụ, máy móc vệ sinh vào kho',
     meaningId: 'Pengelolaan, pembersihan, dan penyimpanan peralatan kerja di gudang',
     exampleJa: '作業終了後はモップやパッドを洗浄して乾燥させ、定位置に資機材管理します。',

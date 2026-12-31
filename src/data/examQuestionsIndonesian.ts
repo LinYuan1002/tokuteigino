@@ -680,7 +680,7 @@ export const EXAM_QUESTIONS_ID_MAP: Record<string, ExamQuestionIdTranslation> = 
       'Hardening / Penyepuhan (Yakiire)',
       'Tempering (Yakimodoshi)',
       'Annealing / Pelunakan (Yakinamashi)',
-      'Normalizing (Yakinaraši)',
+      'Normalizing (Yakinarashi)',
     ],
     explanationId:
       'Annealing (焼なまし) mendinginkan sangat lambat di dalam tungku (炉冷) untuk melunakkan baja dan mempermudah pemotongan. Normalizing (焼ならし) mendinginkan di udara tenang (空冷).',
@@ -713,7 +713,7 @@ export const EXAM_QUESTIONS_ID_MAP: Record<string, ExamQuestionIdTranslation> = 
       'Hardening (Yakiire)',
       'Tempering (Yakimodoshi)',
       'Annealing (Yakinamashi)',
-      'Normalizing (Yakinaraši)',
+      'Normalizing (Yakinarashi)',
     ],
     explanationId:
       'Ingat pasangan kata kunci: 焼入れ = pendinginan cepat (急冷), 焼ならし = pendinginan udara (空冷 — menyeragamkan butir), 焼なまし = pendinginan tungku (炉冷 — melunakkan).',

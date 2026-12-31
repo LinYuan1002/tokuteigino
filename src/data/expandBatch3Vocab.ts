@@ -1362,7 +1362,7 @@ export const EXPAND_BATCH_3_VOCAB: OtherIndustryVocabItem[] = [
     topicVi: 'An toàn đường sắt & Xác nhận chỉ tay',
     kanji: '置忘れ防止',
     reading: 'おきわすれぼうし',
-    romaji: 'okiwasureshi boushi',
+    romaji: 'okiwasure boushi',
     meaningVi: 'Phòng tránh bỏ quên dụng cụ, vật tư trên đường ray sau khi kết thúc bảo trì',
     meaningId: 'Pencegahan tertinggalnya perkakas dan material di atas rel setelah perawatan',
     exampleJa: '作業終了後はチェックリストで工具の数量を照合し、置忘れ防止を徹底します。',

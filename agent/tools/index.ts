@@ -572,7 +572,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
     category: 'Phương pháp chiếu (投影法)',
     meaningVi:
       'Tiêu chuẩn vẽ bản vẽ cơ khí JIS tại Nhật. Hình chiếu đặt cùng phía với hướng nhìn: nhìn từ trên vẽ phía trên (平面図), nhìn từ phải vẽ bên phải (右側面図).',
-    example: 'Ký hiệu biểu tượng: hình nón cụt nằm bên trái, hai vòng tròn đồng tâm nằm bên phải.',
+    example: 'Ký hiệu biểu tượng: hai vòng tròn đồng tâm nằm bên trái, hình nón cụt (đáy nhỏ hướng về vòng tròn) nằm bên phải.',
     examTip: 'Nhớ mẹo: "Nhìn phía nào đặt phía đó". Khác với góc chiếu thứ nhất (第一角法 - châu Âu).',
   },
   {
@@ -754,7 +754,7 @@ const DRAWING_SYMBOLS_ID: Record<
     categoryId: 'Metode Proyeksi (投影法)',
     meaningId:
       'Standar gambar teknik mesin JIS di Jepang. Pandangan ditempatkan sesuai sisi arah pengamatan: dilihat dari atas digambar di atas (平面図), dilihat dari kanan digambar di kanan (右側面図).',
-    exampleId: 'Simbol standar: kerucut terpancung di kiri, dua lingkaran konsentris di kanan.',
+    exampleId: 'Simbol standar: dua lingkaran konsentris di sebelah kiri, kerucut terpancung (sisi kecil menghadap lingkaran) di sebelah kanan.',
     examTipId: 'Ingat prinsip: "Lihat dari sisi mana, tempatkan di sisi itu." Berbeda dengan proyeksi sudut pertama (第一角法 - Eropa).',
   },
   'Ø (φ)': {

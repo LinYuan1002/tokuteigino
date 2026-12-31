@@ -982,7 +982,7 @@ export const VOCABULARY: VocabItem[] = [
     id: 'vocab-materials-09',
     kanji: '焼ならし',
     reading: 'やきならし',
-    romaji: 'yakinaraši',
+    romaji: 'yakinarashi',
     meaningVi: 'Thường hóa (nung nóng rồi làm nguội trong không khí tĩnh để đồng đều hạt tinh thể)',
     category: 'materials',
     exampleJa: '鍛造後の不均一な組織を整えるために空冷で焼ならしを行います。',
