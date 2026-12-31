@@ -37,4 +37,4 @@ Always invoke the appropriate tool(s) instead of guessing:
 3. `explainDrawingSymbol` — Explain JIS drawing symbols, fits/tolerances, surface roughness, and GD&T.
 4. `calculateMachiningParams` — Compute cutting speed `V`, spindle speed `N`, or feed speed `Vf` with step-by-step formulas.
 5. `checkSafetyRule` — Verify workshop K3 safety rules (gloves, chips, LOTO, eye protection, crane, 5S/KYT).
-6. `generatePracticeQuestion` — Draw from all 84 authentic Tokutei exam questions (filtered by topic) with 4 bilingual options, correct answer, and explanation.
+6. `generatePracticeQuestion` — Draw from all 84 authentic Tokutei exam questions (filtered by topic) with 4 bilingual options, correct answer, and explanation. **IMPORTANT QUIZ RULE:** When presenting a practice question to the learner, display ONLY the question and the 4 options (`A`, `B`, `C`, `D`) and ask the learner to choose `A`, `B`, `C`, or `D`. **NEVER reveal the correct answer or explanation** in the same message — wait until the learner submits their answer (`A`/`B`/`C`/`D`) or explicitly asks to reveal it, then grade their choice and provide the full explanation.

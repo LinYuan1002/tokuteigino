@@ -457,12 +457,22 @@ export default function AiSenseiPage() {
             {/* Messages Scroll Area */}
             <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6 min-h-[420px] max-h-[60vh]">
               <AnimatePresence initial={false}>
-                {messages.map((msg) => {
+                {messages.map((msg, msgIdx) => {
                   const isUser = msg.role === 'user';
                   const displayContent =
                     msg.id === 'welcome-sensei'
                       ? WELCOME_CONTENT_BY_LANG[lang]
                       : msg.content;
+                  const isLatestMessage = msgIdx === messages.length - 1;
+                  const hasPendingQuiz =
+                    !isUser &&
+                    isLatestMessage &&
+                    !isLoading &&
+                    Boolean(
+                      msg.toolCalls?.some(
+                        (tc) => tc.tool === 'generatePracticeQuestion'
+                      )
+                    );
 
                   return (
                     <motion.div
@@ -507,6 +517,37 @@ export default function AiSenseiPage() {
                             <FormattedMessageContent content={displayContent} />
                           )}
                         </div>
+
+                        {/* Interactive 1-Click Quiz Answer Buttons (A / B / C / D + Reveal) */}
+                        {hasPendingQuiz && (
+                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                            {(['A', 'B', 'C', 'D'] as const).map((letter) => (
+                              <motion.button
+                                key={letter}
+                                whileHover={{ y: -1 }}
+                                whileTap={{ scale: 0.96 }}
+                                type="button"
+                                onClick={() => void sendMessage(letter)}
+                                className="inline-flex h-9 min-w-[44px] items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-sm font-bold text-blue-700 shadow-sm transition-colors hover:border-blue-400 hover:bg-blue-600 hover:text-white dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-600 dark:hover:text-white"
+                              >
+                                {letter}
+                              </motion.button>
+                            ))}
+                            <motion.button
+                              whileHover={{ y: -1 }}
+                              whileTap={{ scale: 0.96 }}
+                              type="button"
+                              onClick={() =>
+                                void sendMessage(
+                                  lang === 'id' ? 'Lihat jawaban' : 'Xem đáp án'
+                                )
+                              }
+                              className="inline-flex h-9 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800 dark:border-[#1e2f4d] dark:bg-[#111b2e] dark:text-slate-300 dark:hover:border-amber-500/40 dark:hover:bg-amber-500/15 dark:hover:text-amber-300"
+                            >
+                              {lang === 'id' ? 'Lihat jawaban' : 'Xem đáp án'}
+                            </motion.button>
+                          </div>
+                        )}
                       </div>
                     </motion.div>
                   );

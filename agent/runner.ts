@@ -435,7 +435,7 @@ function detectQuizIntent(
 ): 'safety' | 'drawing' | 'measuring' | 'machining' | 'materials' | 'qc' | 'all' | null {
   const norm = normalize(text);
   const isQuiz =
-    /(cau hoi|on thi|de thi|luyen tap|quiz|test|trac nghiem|thi thu|soal|latihan|ujian|kuis|tes\b|try ?out|pertanyaan|問題|テスト|練習)/i.test(
+    /(cau hoi|cau tiep theo|cau moi|on thi|de thi|luyen tap|quiz|test|trac nghiem|thi thu|soal|soal berikutnya|latihan|ujian|kuis|tes\b|try ?out|pertanyaan|問題|テスト|練習)/i.test(
       norm
     );
   if (!isQuiz) return null;
@@ -504,6 +504,79 @@ function getPreviousQuestionIds(messages: AgentMessage[]): string[] {
   return ids;
 }
 
+interface PendingPracticeQuestion {
+  id: string;
+  category: string;
+  difficulty: string;
+  questionJa: string;
+  question: string;
+  options: { label: string; ja: string; translation: string }[];
+  correctLabel: string;
+  correctIndex: number;
+  explanation: string;
+}
+
+function getPendingPracticeQuestion(
+  messages: AgentMessage[]
+): PendingPracticeQuestion | null {
+  // Check the most recent assistant message before the latest user message
+  const lastUserIdx = [...messages].map((m) => m.role).lastIndexOf('user');
+  if (lastUserIdx <= 0) return null;
+
+  const prevAssistant = [...messages.slice(0, lastUserIdx)]
+    .reverse()
+    .find((m) => m.role === 'assistant');
+
+  if (!prevAssistant?.toolCalls) return null;
+
+  const quizCall = prevAssistant.toolCalls.find(
+    (tc) => tc.tool === 'generatePracticeQuestion' && tc.output && typeof tc.output === 'object'
+  );
+  if (!quizCall) return null;
+
+  const out = quizCall.output as Partial<PendingPracticeQuestion>;
+  if (
+    typeof out.correctLabel === 'string' &&
+    Array.isArray(out.options) &&
+    typeof out.explanation === 'string'
+  ) {
+    return out as PendingPracticeQuestion;
+  }
+  return null;
+}
+
+function parseQuizAnswerIntent(
+  text: string
+): { type: 'choice'; letter: 'A' | 'B' | 'C' | 'D' } | { type: 'reveal' } | null {
+  const trimmed = text.trim();
+  const norm = normalize(trimmed);
+
+  // Reveal answer request
+  if (
+    /^(?:xem dap an|dap an|giai thich|tra loi|lihat jawaban|jawaban|pembahasan|buka jawaban|reveal|show answer|answer)$/i.test(
+      norm
+    ) ||
+    /(?:xem dap an|cho xem dap an|xem loi giai|lihat jawaban|buka jawaban|tampilkan jawaban|reveal answer)/i.test(
+      norm
+    )
+  ) {
+    return { type: 'reveal' };
+  }
+
+  // Direct letter choice: "A", "b.", "(C)", "đáp án B", "chọn C", "jawaban D", "pilih A"
+  const choiceMatch = norm.match(
+    /^(?:(?:dap an|chon|cau|phuong an|jawaban|pilih|opsi|option|answer)\s*(?:la|adalah|:)?\s*)?\(?([abcd])\)?[\s.!?,]*$/i
+  );
+  if (choiceMatch && choiceMatch[1]) {
+    return {
+      type: 'choice',
+      letter: choiceMatch[1].toUpperCase() as 'A' | 'B' | 'C' | 'D',
+    };
+  }
+
+  return null;
+}
+
 function runLocalEngineeringAgent(
   messages: AgentMessage[],
   lang: AppLanguage
@@ -525,7 +598,90 @@ function runLocalEngineeringAgent(
     };
   }
 
-  // 1. Practice Question Intent (draws from ALL 84 exam questions)
+  // 0. Check if user is answering or revealing an active pending practice question
+  const pendingQuiz = getPendingPracticeQuestion(messages);
+  if (pendingQuiz) {
+    const answerIntent = parseQuizAnswerIntent(text);
+    if (answerIntent) {
+      const correctOption = pendingQuiz.options.find(
+        (o) => o.label === pendingQuiz.correctLabel
+      );
+      const correctLine = correctOption
+        ? `**${correctOption.label}.** ${correctOption.ja} *(${correctOption.translation})*`
+        : `**${pendingQuiz.correctLabel}**`;
+
+      if (answerIntent.type === 'reveal') {
+        const reply =
+          lang === 'id'
+            ? [
+                `### 💡 Kunci Jawaban & Pembahasan`,
+                `**✅ Jawaban Benar:** ${correctLine}`,
+                '',
+                `**📖 Pembahasan:** ${pendingQuiz.explanation}`,
+                '',
+                `*Siap lanjut? Ketik "Soal berikutnya" atau pilih topik (keselamatan / gambar JIS / alat ukur / pemesinan / material / QC)!*`,
+              ].join('\n')
+            : [
+                `### 💡 Đáp án & Giải thích chi tiết`,
+                `**✅ Đáp án đúng:** ${correctLine}`,
+                '',
+                `**📖 Giải thích:** ${pendingQuiz.explanation}`,
+                '',
+                `*Sẵn sàng câu tiếp theo? Nhắn "Câu tiếp theo" hoặc chọn chuyên đề (an toàn / bản vẽ / đo lường / gia công / vật liệu / QC)!*`,
+              ].join('\n');
+
+        return { reply, toolCalls: [], mode: 'local', lang };
+      }
+
+      const isCorrect = answerIntent.letter === pendingQuiz.correctLabel;
+      const chosenOption = pendingQuiz.options.find(
+        (o) => o.label === answerIntent.letter
+      );
+
+      if (lang === 'id') {
+        const reply = isCorrect
+          ? [
+              `### 🎉 Benar! Jawaban Anda \`${answerIntent.letter}\` tepat sekali!`,
+              `**✅ Jawaban Benar:** ${correctLine}`,
+              '',
+              `**💡 Pembahasan:** ${pendingQuiz.explanation}`,
+              '',
+              `*Mantap! Ketik "Soal berikutnya" untuk lanjut latihan.*`,
+            ].join('\n')
+          : [
+              `### ❌ Belum tepat! Anda memilih \`${answerIntent.letter}\`${chosenOption ? ` (${chosenOption.translation})` : ''}.`,
+              `**✅ Jawaban Benar:** ${correctLine}`,
+              '',
+              `**💡 Pembahasan:** ${pendingQuiz.explanation}`,
+              '',
+              `*Jangan menyerah! Ketik "Soal berikutnya" untuk mencoba soal lain.*`,
+            ].join('\n');
+        return { reply, toolCalls: [], mode: 'local', lang };
+      }
+
+      const reply = isCorrect
+        ? [
+            `### 🎉 Chính xác! Bạn chọn \`${answerIntent.letter}\` rất chuẩn!`,
+            `**✅ Đáp án đúng:** ${correctLine}`,
+            '',
+            `**💡 Giải thích:** ${pendingQuiz.explanation}`,
+            '',
+            `*Tuyệt vời! Nhắn "Câu tiếp theo" để luyện tiếp nhé.*`,
+          ].join('\n')
+        : [
+            `### ❌ Chưa đúng! Bạn vừa chọn \`${answerIntent.letter}\`${chosenOption ? ` (${chosenOption.translation})` : ''}.`,
+            `**✅ Đáp án đúng:** ${correctLine}`,
+            '',
+            `**💡 Giải thích:** ${pendingQuiz.explanation}`,
+            '',
+            `*Cố gắng lên! Nhắn "Câu tiếp theo" để thử sức câu mới nhé.*`,
+          ].join('\n');
+
+      return { reply, toolCalls: [], mode: 'local', lang };
+    }
+  }
+
+  // 1. Practice Question Intent (draws from ALL 84 exam questions — NEVER spoil answer!)
   const quizTopic = detectQuizIntent(text);
   if (quizTopic) {
     const excludeIds = getPreviousQuestionIds(messages);
@@ -547,10 +703,7 @@ function runLocalEngineeringAgent(
           optionLines,
           '',
           `---`,
-          `**✅ Jawaban Benar: ${output.correctLabel}**`,
-          `**💡 Pembahasan:** ${output.explanation}`,
-          '',
-          `*Ingin latihan lagi? Ketik "Berikan 1 soal latihan tentang keselamatan / gambar JIS / alat ukur / pemesinan / material / QC"!*`,
+          `*Silakan pilih jawaban **A**, **B**, **C**, atau **D** (klik tombol di bawah atau ketik huruf jawaban Anda). Anda juga bisa klik **Lihat jawaban** untuk membuka pembahasan.*`,
         ].join('\n')
       );
     } else {
@@ -563,10 +716,7 @@ function runLocalEngineeringAgent(
           optionLines,
           '',
           `---`,
-          `**✅ Đáp án đúng: ${output.correctLabel}**`,
-          `**💡 Giải thích:** ${output.explanation}`,
-          '',
-          `*Muốn luyện thêm? Nhắn "Cho tôi thêm 1 câu hỏi về bản vẽ / đo lường / an toàn / gia công / vật liệu / QC"!*`,
+          `*Hãy chọn đáp án **A**, **B**, **C**, hoặc **D** (nhấn nút bên dưới hoặc gõ chữ cái đáp án). Bạn cũng có thể nhấn **Xem đáp án** nếu muốn xem ngay lời giải.*`,
         ].join('\n')
       );
     }
