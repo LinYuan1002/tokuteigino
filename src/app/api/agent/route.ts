@@ -20,13 +20,14 @@ export async function POST(request: Request) {
       lang?: unknown;
     };
 
-    const lang: AppLanguage = body?.lang === 'id' ? 'id' : 'vi';
+    const explicitLang: AppLanguage | undefined =
+      body?.lang === 'id' ? 'id' : body?.lang === 'vi' ? 'vi' : undefined;
 
     if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
       return NextResponse.json(
         {
           error:
-            lang === 'id'
+            explicitLang === 'id'
               ? 'Permintaan tidak valid: diperlukan { messages: AgentMessage[] }.'
               : 'Invalid request body: expected non-empty { messages: AgentMessage[] }.',
         },
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            lang === 'id'
+            explicitLang === 'id'
               ? 'Tidak ada pesan valid dalam permintaan.'
               : 'No valid messages found in request.',
         },
@@ -56,17 +57,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await runTokuteiAgent(validMessages, lang);
+    const result = await runTokuteiAgent(validMessages, explicitLang);
 
     return NextResponse.json({
       reply: result.reply,
       toolCalls: result.toolCalls,
       mode: result.mode,
+      lang: result.lang,
     });
   } catch (error) {
     console.error('[API /api/agent] Error:', error);
     return NextResponse.json(
-      { error: 'Không thể xử lý yêu cầu AI Sensei / Gagal memproses permintaan AI Sensei.' },
+      { error: 'Unable to process AI Sensei request. Please try again.' },
       { status: 500 }
     );
   }

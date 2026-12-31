@@ -17,6 +17,10 @@ import {
   ShieldAlert,
   BookOpen,
   HelpCircle,
+  GraduationCap,
+  Code2,
+  Ruler,
+  Languages,
   Loader2,
   User,
 } from 'lucide-react';
@@ -49,8 +53,18 @@ const QUICK_STARTERS_BY_LANG: Record<AppLanguage, QuickStarter[]> = {
       icon: ShieldAlert,
     },
     {
-      label: 'Tra từ: マイクロメータ',
-      prompt: 'Tra từ vựng: マイクロメータ',
+      label: 'Cách đọc Thước cặp & Panme',
+      prompt: 'Cách đọc thước cặp và panme',
+      icon: Ruler,
+    },
+    {
+      label: 'Giải thích mã CNC G00/G01',
+      prompt: 'Giải thích mã lệnh CNC G00 và G01',
+      icon: Code2,
+    },
+    {
+      label: 'Tra từ: 巻き込まれ / Kaigo',
+      prompt: 'Tra từ vựng: 巻き込まれ',
       icon: BookOpen,
     },
     {
@@ -66,7 +80,7 @@ const QUICK_STARTERS_BY_LANG: Record<AppLanguage, QuickStarter[]> = {
       icon: Calculator,
     },
     {
-      label: 'Simbol kekasaran Ra & toleransi H7',
+      label: 'Simbol Ra & toleransi H7',
       prompt: 'Jelaskan simbol kekasaran Ra dan toleransi H7',
       icon: Compass,
     },
@@ -76,8 +90,23 @@ const QUICK_STARTERS_BY_LANG: Record<AppLanguage, QuickStarter[]> = {
       icon: ShieldAlert,
     },
     {
-      label: 'Cari kosakata: マイクロメータ',
-      prompt: 'Cari kosakata: マイクロメータ',
+      label: 'Cara baca Jangka Sorong & Mikrometer',
+      prompt: 'Cara baca Jangka Sorong dan Mikrometer',
+      icon: Ruler,
+    },
+    {
+      label: 'Jelaskan kode G00/G01 CNC',
+      prompt: 'Jelaskan kode G00 dan G01 pada CNC',
+      icon: Code2,
+    },
+    {
+      label: 'Perlakuan panas & baja SS400/S45C',
+      prompt: 'Jelaskan baja SS400, S45C, SUS304 dan perlakuan panas',
+      icon: GraduationCap,
+    },
+    {
+      label: 'Cari kosakata: 巻き込まれ',
+      prompt: 'Cari kosakata: 巻き込まれ',
       icon: BookOpen,
     },
     {
@@ -97,6 +126,10 @@ const TOOL_LABELS: Record<string, { color: string }> = {
     color:
       'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
   },
+  explainTokuteiLesson: {
+    color:
+      'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30',
+  },
   checkSafetyRule: {
     color:
       'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
@@ -114,25 +147,27 @@ const TOOL_LABELS: Record<string, { color: string }> = {
 const WELCOME_CONTENT_BY_LANG: Record<AppLanguage, string> = {
   vi: [
     '### Xin chào! Tôi là Tokutei Cơ Khí AI Sensei (特定技能・機械金属加工 AI先生)',
-    'Tôi có thể đồng hành cùng bạn ôn thi **Đặc định Kỹ năng ngành Cơ khí Nhật Bản** bằng 5 công cụ kỹ thuật trực tiếp:',
+    'Tôi kết nối trực tiếp toàn bộ kho kiến thức **12 bài học, 4 tình huống KYT, 84 câu thi thử & 1.500 từ vựng 16 ngành Tokutei** qua 6 công cụ kỹ thuật:',
     '- **⚙️ Tính chế độ cắt:** Vòng quay trục chính `N`, tốc độ cắt `V`, tốc độ tiến dao `Vf` kèm từng bước công thức.',
     '- **📐 Giải thích ký hiệu bản vẽ JIS:** `第三角法`, `Ra`, `H7/g6`, `Ø`, `R`, `C`, `M`, dung sai hình học `⊥`, `//`, `◎`, `◯`.',
+    '- **📚 Giải thích bài học & CNC:** Cách đọc thước cặp/panme, mã lệnh CNC `G00/G01/M03`, thép `SS400/S45C/SUS304`, nhiệt luyện, 7 công cụ QC.',
     '- **🦺 Kiểm tra an toàn xưởng (5S / KYT):** Máy tiện, máy khoan, dọn phoi, kính bảo hộ, LOTO, cầu trục `玉掛け`.',
-    '- **📖 Tra từ vựng song ngữ Nhật–Việt:** Kanji, Hiragana/Katakana, Romaji, ví dụ thực tế tại xưởng.',
-    '- **📝 Tạo câu hỏi trắc nghiệm ôn thi:** Có đáp án và giải thích chi tiết bẫy đề thi.',
+    '- **📖 Tra từ vựng 16 ngành (1.500 từ):** Kanji, cách đọc, Romaji, ví dụ thực tế cho Cơ khí & 15 ngành Tokutei khác.',
+    '- **📝 Tạo câu hỏi trắc nghiệm (84 câu):** Có đáp án và giải thích chi tiết bẫy đề thi.',
     '',
     'Hãy chọn một gợi ý nhanh bên dưới hoặc nhập câu hỏi của bạn!',
   ].join('\n'),
   id: [
-    '### Halo! Saya Tokutei Mekanik AI Sensei (特定技能・機械金属加工 AI先生)',
-    'Saya siap mendampingi persiapan ujian **Tokutei Ginou Bidang Manufaktur & Mesin Jepang** dengan 5 alat teknik langsung:',
+    '### Halo! Saya Tokutei AI Sensei — Tutor Ujian Tokutei Ginou Jepang (特定技能 AI先生)',
+    'Saya terhubung langsung ke seluruh basis data **12 materi inti, 4 skenario KYT, 84 soal ujian & 1.500 kosakata 16 bidang Tokutei** dengan 6 alat teknik:',
     '- **⚙️ Hitung Parameter Potong:** Putaran spindel `N`, kecepatan potong `V`, dan feed rate `Vf` lengkap dengan langkah rumus.',
     '- **📐 Jelaskan Simbol Gambar JIS:** `第三角法`, `Ra`, `H7/g6`, `Ø`, `R`, `C`, `M`, serta toleransi geometris `⊥`, `//`, `◎`, `◯`.',
+    '- **📚 Materi Pelajaran & CNC:** Cara baca jangka sorong/mikrometer, kode CNC `G00/G01/M03`, baja `SS400/S45C/SUS304`, perlakuan panas, 7 alat QC & Horenso.',
     '- **🦺 Cek Aturan K3 Pabrik (5S / KYT):** Mesin bubut, bor, pembersihan geram, kacamata pelindung, LOTO, crane `玉掛け`.',
-    '- **📖 Cari Kosakata Jepang–Indonesia:** Kanji, Hiragana/Katakana, Romaji, dan contoh pemakaian di pabrik.',
-    '- **📝 Buat Soal Latihan Ujian:** Lengkap dengan kunci jawaban dan pembahasan jebakan soal.',
+    '- **📖 Kamus 16 Bidang Tokutei (1.500 Istilah):** Kanji, furigana, romaji, contoh kerja untuk Mekanik & 15 bidang Tokutei lainnya (Kaigo, Makanan, Konstruksi, dll).',
+    '- **📝 Latihan Soal (Bank 84 Soal):** Lengkap dengan kunci jawaban dan pembahasan jebakan ujian.',
     '',
-    'Pilih salah satu pertanyaan cepat di bawah atau ketik pertanyaan Anda!',
+    'Pilih salah satu pertanyaan cepat di bawah atau ketik pertanyaan Anda dalam Bahasa Indonesia atau Jepang!',
   ].join('\n'),
 };
 
@@ -226,13 +261,18 @@ function summarizeToolCall(tc: AgentToolCall, lang: AppLanguage): string {
       const entry = out.entry as { symbol?: string; nameJa?: string };
       return `${entry.symbol ?? inputStr} → ${entry.nameJa ?? 'JIS'}`;
     }
+    if (tc.tool === 'explainTokuteiLesson' && out.found && out.match) {
+      const match = out.match as { title?: string; titleJa?: string };
+      return `${match.title ?? match.titleJa ?? inputStr}`;
+    }
     if (tc.tool === 'checkSafetyRule' && out.found && out.rule) {
       const rule = out.rule as { riskLevel?: string; titleJa?: string };
       return `[${rule.riskLevel ?? 'SAFETY'}] ${rule.titleJa ?? ''}`;
     }
     if (tc.tool === 'lookupMechanicalTerm') {
       const matches = Array.isArray(out.matches) ? out.matches.length : 0;
-      return `${inputStr} → ${matches} ${lang === 'id' ? 'hasil' : 'kết quả'}`;
+      const total = typeof out.totalDictionarySize === 'number' ? out.totalDictionarySize : 1500;
+      return `${inputStr} → ${matches}/${total} ${lang === 'id' ? 'istilah' : 'từ'}`;
     }
     if (tc.tool === 'generatePracticeQuestion') {
       return `topic=${String(out.category ?? 'all')} · id=${String(out.id ?? '')}`;
@@ -313,7 +353,7 @@ function ToolCallPill({
 }
 
 export default function AiSenseiPage() {
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const ui = getUiText(lang).aiSensei;
   const quickStarters = QUICK_STARTERS_BY_LANG[lang];
 
@@ -441,6 +481,43 @@ export default function AiSenseiPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                {/* Inline 1-Click Language Toggle (ID-JP / VI-JP) */}
+                <div
+                  role="group"
+                  aria-label={
+                    lang === 'id'
+                      ? 'Pilih bahasa AI Sensei'
+                      : 'Chọn ngôn ngữ AI Sensei'
+                  }
+                  className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5 text-xs font-semibold dark:border-[#1e2f4d] dark:bg-[#0b1220]"
+                >
+                  <span className="px-1.5 text-slate-400 dark:text-slate-500">
+                    <Languages className="h-3.5 w-3.5" />
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLang('id')}
+                    className={`rounded-md px-2 py-1 transition-colors ${
+                      lang === 'id'
+                        ? 'bg-blue-700 text-white shadow-sm dark:bg-blue-600'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    ID-JP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLang('vi')}
+                    className={`rounded-md px-2 py-1 transition-colors ${
+                      lang === 'vi'
+                        ? 'bg-blue-700 text-white shadow-sm dark:bg-blue-600'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    VI-JP
+                  </button>
+                </div>
+
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
                     agentMode === 'cloud'

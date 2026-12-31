@@ -1,16 +1,18 @@
 import fs from 'fs';
 import path from 'path';
-import type { AgentMessage, AgentToolCall, AppLanguage } from '@/types/tokutei';
+import type { AgentMessage, AgentToolCall, AppLanguage, LessonCategory } from '@/types/tokutei';
 import {
   TOOL_DEFINITIONS,
   executeTool,
   calculateMachiningParams,
   checkSafetyRule,
   explainDrawingSymbol,
+  explainTokuteiLesson,
   generatePracticeQuestion,
   lookupMechanicalTerm,
   type CalculateMachiningParamsArgs,
   type LocalizedDrawingSymbol,
+  type LocalizedLessonMatch,
   type LocalizedMechanicalTerm,
   type LocalizedSafetyRule,
 } from './tools';
@@ -19,10 +21,11 @@ export interface AgentRunResult {
   reply: string;
   toolCalls: AgentToolCall[];
   mode: 'cloud' | 'local';
+  lang: AppLanguage;
 }
 
 const DEFAULT_INSTRUCTIONS =
-  'You are Tokutei Mechanical AI Sensei, a bilingual mechanical engineering tutor for 特定技能「工業製品製造業」(機械金属加工). Use your engineering tools accurately.';
+  'You are Tokutei AI Sensei, a bilingual mechanical engineering tutor for 特定技能「工業製品製造業」(機械金属加工) and all 16 Tokutei Ginou industries. Use your engineering tools accurately.';
 
 let cachedInstructions: string | null = null;
 
@@ -35,6 +38,30 @@ export function loadAgentInstructions(): string {
   } catch {
     return DEFAULT_INSTRUCTIONS;
   }
+}
+
+// ============================================================================
+// LANGUAGE AUTO-DETECTION (when caller does not explicitly pass `lang`)
+// ============================================================================
+const VIETNAMESE_DIACRITIC_REGEX =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+const INDONESIAN_SIGNAL_REGEX =
+  /\b(hitung|jelaskan|apa itu|cara baca|aturan|sarung tangan|mesin bubut|mesin bor|mesin frais|jangka sorong|mikrometer|kekasaran|toleransi|kosakata|cari kosakata|arti kata|soal|latihan|ujian|berikan saya|keselamatan|perlakuan panas|kecepatan potong|putaran|terjemahkan|bahasa jepang|kamus)\b/i;
+
+export function resolveAgentLanguage(
+  messages: AgentMessage[],
+  explicitLang?: AppLanguage
+): AppLanguage {
+  if (explicitLang === 'id' || explicitLang === 'vi') {
+    return explicitLang;
+  }
+  const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user');
+  const text = (lastUserMsg?.content || '').trim();
+  if (text && !VIETNAMESE_DIACRITIC_REGEX.test(text) && INDONESIAN_SIGNAL_REGEX.test(text)) {
+    return 'id';
+  }
+  return 'vi';
 }
 
 // ============================================================================
@@ -161,6 +188,7 @@ async function runCloudAgent(
           reply: msg.content.trim(),
           toolCalls: recordedToolCalls,
           mode: 'cloud',
+          lang,
         };
       }
       break;
@@ -226,7 +254,7 @@ const ID_VOCAB_ALIASES: Record<string, string> = {
 };
 
 // ============================================================================
-// LOCAL ENGINEERING AGENT (Deterministic Intent + Real Tool Execution)
+// LOCAL ENGINEERING AGENT (Deterministic Intent + Real 6-Tool Execution)
 // ============================================================================
 function normalize(text: string): string {
   return text
@@ -250,7 +278,7 @@ function extractNumber(text: string, patterns: RegExp[]): number | undefined {
 function detectMachiningCalc(text: string): CalculateMachiningParamsArgs | null {
   const norm = normalize(text);
   const hasCalcSignal =
-    /\b(tinh|cong thuc|vong quay|toc do cat|toc do tien|buoc tien|hitung|rumus|putaran|kecepatan potong|kecepatan pemakanan|pemakanan|rpm|m\/min|mm\/min|切削速度|回転数|送り速度)\b/i.test(
+    /\b(tinh|cong thuc|vong quay|toc do cat|toc do tien|buoc tien|hitung|rumus|putaran|kecepatan potong|kecepatan pemakanan|pemakanan|feed|rpm|m\/min|mm\/min|切削速度|回転数|送り速度)\b/i.test(
       norm
     ) || /(\b[dvnf]\s*=\s*\d)/i.test(text);
 
@@ -340,9 +368,64 @@ function detectDrawingSymbols(text: string): string[] {
   return found.slice(0, 3);
 }
 
+function detectLessonIntent(text: string): { query: string; category?: LessonCategory } | null {
+  const norm = normalize(text);
+
+  // Explicit lesson / concept / how-to signals
+  const hasExplainVerb =
+    /(jelaskan|apa itu|cara baca|cara kerja|bagaimana|materi|pelajaran|teori|giai thich|cach doc|bai hoc|ly thuyet|la gi)/i.test(
+      norm
+    );
+
+  // Strong curriculum topic keywords (CNC G/M codes, materials, heat treatment, QC tools, measuring how-to, 5S/KYT theory)
+  const hasLessonTopic =
+    /(g00|g01|g02|g03|m03|m05|m08|g-code|m-code|kode g|kode m|\bcnc\b|ss400|s45c|sus304|a5052|c3604|fc200|fcd|heat treatment|perlakuan panas|nhiet luyen|quenching|tempering|annealing|normalizing|7 alat qc|7 cong cu qc|pareto|fishbone|histogram|pdca|horenso|4m|jangka sorong|mikrometer|thuoc cap|panme|dial gauge|limit gauge|cara baca|cach doc|5s|kyt|hiyari|焼入れ|焼き入れ|焼戻し|焼き戻し|焼なまし|焼きなまし|報連相)/i.test(
+      norm
+    );
+
+  if (!hasLessonTopic) return null;
+
+  // Avoid stealing explicit vocab lookups ("cari kosakata: マイクロメータ", "tra từ: ...")
+  if (/(cari kosakata|kosakata|kamus|tra tu|tu vung|terjemahkan|bahasa jepang)/i.test(norm)) {
+    return null;
+  }
+
+  // Avoid stealing specific workshop K3 safety rule checks (gloves, LOTO, crane, chips)
+  if (
+    /(sarung tangan|gang tay|loto|lockout|crane|cau truc|tamakake|玉掛け|geram|phoi|kacamata|kinh bao ho)/i.test(
+      norm
+    )
+  ) {
+    return null;
+  }
+
+  // Only route single-word measuring tool names to lesson if asked with "cara baca / jelaskan / cách đọc"
+  const isOnlyToolName = /^(jangka sorong|mikrometer|thuoc cap|panme|ノギス|マイクロメータ)$/i.test(
+    norm.trim()
+  );
+  if (isOnlyToolName && !hasExplainVerb) {
+    return null;
+  }
+
+  let category: LessonCategory | undefined;
+  if (/(g00|g01|g02|g03|m03|m05|m08|g-code|m-code|kode g|kode m|\bcnc\b|bubut|frais|bor|gerinda)/i.test(norm)) {
+    category = 'machining';
+  } else if (/(ss400|s45c|sus304|a5052|c3604|heat treatment|perlakuan panas|nhiet luyen|quenching|tempering|annealing|焼入れ|焼き入れ|焼戻し|焼き戻し)/i.test(norm)) {
+    category = 'materials';
+  } else if (/(jangka sorong|mikrometer|thuoc cap|panme|dial gauge|limit gauge)/i.test(norm)) {
+    category = 'measuring';
+  } else if (/(7 alat qc|7 cong cu qc|pareto|fishbone|histogram|pdca|horenso|4m|報連相)/i.test(norm)) {
+    category = 'qc';
+  } else if (/(5s|kyt|hiyari)/i.test(norm)) {
+    category = 'safety';
+  }
+
+  return { query: text, category };
+}
+
 function detectSafetyIntent(text: string): boolean {
   const norm = normalize(text);
-  return /(an toan|gang tay|may tien|may khoan|phoi|kinh bao ho|loto|lockout|cau truc|moc cap|5s|kyt|hiyari|quy tac|nguy hiem|bao tri|keselamatan|k3|sarung tangan|mesin bubut|mesin bor|mesin frais|geram|tatal|kacamata|pelindung|derek|crane|sling|aturan|bahaya|perawatan|手袋|軍手|切りくず|保護メガネ|玉掛け|クレーン|安全|ロックアウト|研削)/i.test(
+  return /(an toan|gang tay|may tien|may khoan|phoi|kinh bao ho|loto|lockout|cau truc|moc cap|5s|kyt|hiyari|quy tac|nguy hiem|bao tri|keselamatan|k3|aman|sarung tangan|mesin bubut|mesin bor|mesin frais|geram|tatal|kacamata|pelindung|derek|crane|sling|aturan|bahaya|perawatan|手袋|軍手|切りくず|保護メガネ|玉掛け|クレーン|安全|ロックアウト|研削)/i.test(
     norm
   );
 }
@@ -352,7 +435,7 @@ function detectQuizIntent(
 ): 'safety' | 'drawing' | 'measuring' | 'machining' | 'materials' | 'qc' | 'all' | null {
   const norm = normalize(text);
   const isQuiz =
-    /(cau hoi|on thi|de thi|luyen tap|quiz|test|trac nghiem|thi thu|soal|latihan|ujian|kuis|try ?out|pertanyaan|問題|テスト|練習)/i.test(
+    /(cau hoi|on thi|de thi|luyen tap|quiz|test|trac nghiem|thi thu|soal|latihan|ujian|kuis|tes\b|try ?out|pertanyaan|問題|テスト|練習)/i.test(
       norm
     );
   if (!isQuiz) return null;
@@ -371,13 +454,13 @@ function detectQuizIntent(
 
 function extractVocabQuery(text: string): string | null {
   const explicit = text.match(
-    /(?:tra từ vựng|tra từ|từ vựng|nghĩa là gì|là gì|dịch từ|tiếng nhật của|cari kosakata|kosakata|arti kata|arti dari|arti|apa itu|bahasa jepang(?:nya)?|meaning of)\s*[:：]?\s*(.+)/i
+    /(?:tra từ vựng|tra từ|từ vựng|nghĩa là gì|là gì|dịch từ|tiếng nhật của|cari kosakata|kosakata|kamus|terjemahkan|arti kata|arti dari|arti|apa itu|bahasa jepang(?:nya)?|meaning of)\s*[:：]?\s*(.+)/i
   );
   if (explicit && explicit[1]) {
     const cleaned = explicit[1].replace(/[?？!！.。]+$/g, '').trim();
     const normCleaned = normalize(cleaned);
     for (const [idAlias, jpTarget] of Object.entries(ID_VOCAB_ALIASES)) {
-      if (normCleaned === idAlias || normCleaned.includes(idAlias)) {
+      if (normCleaned === idAlias) {
         return jpTarget;
       }
     }
@@ -434,14 +517,15 @@ function runLocalEngineeringAgent(
     return {
       reply:
         lang === 'id'
-          ? 'Halo! Saya **Tokutei Mekanik AI Sensei (特定技能・機械金属加工 AI先生)**. Silakan ajukan pertanyaan tentang rumus pemesinan, simbol gambar teknik JIS, aturan K3 pabrik, kosakata Jepang–Indonesia, atau minta soal latihan ujian!'
-          : 'Xin chào! Tôi là **Tokutei Cơ Khí AI Sensei (特定技能・機械金属加工 AI先生)**. Hãy đặt câu hỏi về công thức gia công, ký hiệu bản vẽ JIS, quy tắc an toàn xưởng, tra từ vựng Nhật–Việt hoặc yêu cầu câu hỏi ôn thi nhé!',
+          ? 'Halo! Saya **Tokutei AI Sensei — Tutor Ujian Tokutei Ginou Jepang (特定技能 AI先生)**. Silakan tanya tentang rumus pemesinan, simbol gambar JIS, aturan K3 pabrik, materi pelajaran & CNC, kosakata 16 bidang (1.500 istilah), atau minta soal latihan dari bank 84 soal!'
+          : 'Xin chào! Tôi là **Tokutei Cơ Khí AI Sensei (特定技能 AI先生)**. Hãy đặt câu hỏi về công thức gia công, ký hiệu bản vẽ JIS, quy tắc an toàn xưởng, bài học lý thuyết & CNC, tra từ vựng 16 ngành (1.500 từ) hoặc yêu cầu câu hỏi ôn thi nhé!',
       toolCalls: [],
       mode: 'local',
+      lang,
     };
   }
 
-  // 1. Practice Question Intent
+  // 1. Practice Question Intent (draws from ALL 84 exam questions)
   const quizTopic = detectQuizIntent(text);
   if (quizTopic) {
     const excludeIds = getPreviousQuestionIds(messages);
@@ -456,7 +540,7 @@ function runLocalEngineeringAgent(
     if (lang === 'id') {
       sections.push(
         [
-          `### 📝 Soal Latihan Ujian Tokutei Mekanik (${output.category.toUpperCase()} · ${output.difficulty})`,
+          `### 📝 Soal Latihan Ujian Tokutei Mekanik (${output.category.toUpperCase()} · ${output.difficulty} · Bank ${output.totalBankSize} Soal)`,
           `**🇯🇵 Bahasa Jepang:** ${output.questionJa}`,
           `**🇮🇩 Bahasa Indonesia:** ${output.question}`,
           '',
@@ -466,13 +550,13 @@ function runLocalEngineeringAgent(
           `**✅ Jawaban Benar: ${output.correctLabel}**`,
           `**💡 Pembahasan:** ${output.explanation}`,
           '',
-          `*Ingin latihan lagi? Ketik "Berikan 1 soal latihan tentang keselamatan / gambar JIS / alat ukur / pemesinan"!*`,
+          `*Ingin latihan lagi? Ketik "Berikan 1 soal latihan tentang keselamatan / gambar JIS / alat ukur / pemesinan / material / QC"!*`,
         ].join('\n')
       );
     } else {
       sections.push(
         [
-          `### 📝 Câu hỏi luyện thi Tokutei Cơ khí (${output.category.toUpperCase()} · ${output.difficulty})`,
+          `### 📝 Câu hỏi luyện thi Tokutei Cơ khí (${output.category.toUpperCase()} · ${output.difficulty} · Ngân hàng ${output.totalBankSize} câu)`,
           `**🇯🇵 Tiếng Nhật:** ${output.questionJa}`,
           `**🇻🇳 Tiếng Việt:** ${output.question}`,
           '',
@@ -482,12 +566,12 @@ function runLocalEngineeringAgent(
           `**✅ Đáp án đúng: ${output.correctLabel}**`,
           `**💡 Giải thích:** ${output.explanation}`,
           '',
-          `*Muốn luyện thêm? Nhắn "Cho tôi thêm 1 câu hỏi về bản vẽ / đo lường / an toàn / gia công"!*`,
+          `*Muốn luyện thêm? Nhắn "Cho tôi thêm 1 câu hỏi về bản vẽ / đo lường / an toàn / gia công / vật liệu / QC"!*`,
         ].join('\n')
       );
     }
 
-    return { reply: sections.join('\n\n'), toolCalls, mode: 'local' };
+    return { reply: sections.join('\n\n'), toolCalls, mode: 'local', lang };
   }
 
   // 2. Machining Parameter Calculation Intent
@@ -546,29 +630,45 @@ function runLocalEngineeringAgent(
       );
     }
 
-    return { reply: sections.join('\n\n'), toolCalls, mode: 'local' };
+    return { reply: sections.join('\n\n'), toolCalls, mode: 'local', lang };
   }
 
-  // 3. Explicit Vocabulary Lookup Intent
+  // 3. Explicit Vocabulary Lookup Intent (all 1,500 terms across 16 industries)
   const normText = normalize(text);
   const isExplicitVocab =
-    /(tra tu|tu vung|nghia la gi|dich tu|tieng nhat cua|cari kosakata|kosakata|arti kata|arti dari|apa itu|bahasa jepang)/i.test(
+    /(tra tu|tu vung|nghia la gi|dich tu|tieng nhat cua|cari kosakata|kosakata|kamus|terjemahkan|arti kata|arti dari|bahasa jepang)/i.test(
       normText
     );
 
   if (isExplicitVocab) {
     const query = extractVocabQuery(text) || text;
-    const input = { query, limit: 4 };
+    const input = { query, limit: 5 };
     const output = lookupMechanicalTerm(input, lang);
     toolCalls.push({ tool: 'lookupMechanicalTerm', input, output });
 
     if (output.found && output.matches.length > 0) {
       sections.push(formatVocabMatches(output.matches, lang));
-      return { reply: sections.join('\n\n'), toolCalls, mode: 'local' };
+      return { reply: sections.join('\n\n'), toolCalls, mode: 'local', lang };
     }
   }
 
-  // 4. JIS Drawing Symbols Intent
+  // 4. Lesson & Theory Explanation Intent (12 Lessons + 4 KYT Scenarios)
+  const lessonIntent = detectLessonIntent(text);
+  if (lessonIntent) {
+    const output = explainTokuteiLesson(lessonIntent, lang);
+    toolCalls.push({
+      tool: 'explainTokuteiLesson',
+      input: lessonIntent as unknown as Record<string, unknown>,
+      output,
+    });
+
+    if (output.found && output.match) {
+      sections.push(formatLessonMatch(output.match, lang));
+      return { reply: sections.join('\n\n'), toolCalls, mode: 'local', lang };
+    }
+  }
+
+  // 5. JIS Drawing Symbols Intent
   const symbols = detectDrawingSymbols(text);
   if (
     symbols.length > 0 &&
@@ -586,11 +686,11 @@ function runLocalEngineeringAgent(
       }
     }
     if (sections.length > 0) {
-      return { reply: sections.join('\n\n---\n\n'), toolCalls, mode: 'local' };
+      return { reply: sections.join('\n\n---\n\n'), toolCalls, mode: 'local', lang };
     }
   }
 
-  // 5. Safety Rule Check Intent
+  // 6. Safety Rule Check Intent
   if (detectSafetyIntent(text)) {
     const input = { scenario: text };
     const output = checkSafetyRule(input, lang);
@@ -598,50 +698,66 @@ function runLocalEngineeringAgent(
 
     if (output.found && output.rule) {
       sections.push(formatSafetyEntry(output.rule, lang));
-      return { reply: sections.join('\n\n'), toolCalls, mode: 'local' };
+      return { reply: sections.join('\n\n'), toolCalls, mode: 'local', lang };
     }
   }
 
-  // 6. General Vocabulary Lookup Fallback
+  // 7. General Vocabulary Lookup Fallback (1,500 terms / 16 industries)
   const vocabQuery = extractVocabQuery(text) || text;
-  const vocabInput = { query: vocabQuery, limit: 4 };
+  const vocabInput = { query: vocabQuery, limit: 5 };
   const vocabOutput = lookupMechanicalTerm(vocabInput, lang);
   toolCalls.push({ tool: 'lookupMechanicalTerm', input: vocabInput, output: vocabOutput });
 
   if (vocabOutput.found && vocabOutput.matches.length > 0) {
     sections.push(formatVocabMatches(vocabOutput.matches, lang));
-    return { reply: sections.join('\n\n'), toolCalls, mode: 'local' };
+    return { reply: sections.join('\n\n'), toolCalls, mode: 'local', lang };
   }
 
-  // 7. Helpful Guided Overview Fallback
+  // 8. Lesson Search Fallback before giving up
+  const fallbackLesson = explainTokuteiLesson({ query: text }, lang);
+  if (fallbackLesson.found && fallbackLesson.match) {
+    toolCalls.push({
+      tool: 'explainTokuteiLesson',
+      input: { query: text },
+      output: fallbackLesson,
+    });
+    sections.push(formatLessonMatch(fallbackLesson.match, lang));
+    return { reply: sections.join('\n\n'), toolCalls, mode: 'local', lang };
+  }
+
+  // 9. Helpful Guided Overview Fallback
   if (lang === 'id') {
     return {
       reply: [
-        `Saya **Tokutei Mekanik AI Sensei (特定技能・機械金属加工 AI先生)**. Belum ditemukan kecocokan persis untuk *"${text}"*, namun saya siap membantu dengan 5 alat teknik langsung:`,
+        `Saya **Tokutei AI Sensei — Tutor Ujian Tokutei Ginou Jepang (特定技能 AI先生)**. Belum ditemukan kecocokan persis untuk *"${text}"*, namun saya siap membantu dengan 6 alat teknik terhubung ke seluruh basis data:`,
         '',
         '- **⚙️ Hitung Parameter Potong:** *"Hitung putaran N jika D=50mm, V=100m/min"* atau *"Hitung Vf jika f=0.2, N=800"*',
         '- **📐 Jelaskan Simbol Gambar JIS:** *"Jelaskan simbol kekasaran Ra dan toleransi H7"* atau *"Apa itu 第三角法?"*',
+        '- **📚 Materi Pelajaran & CNC (12 Modul + 4 KYT):** *"Cara baca Jangka Sorong & Mikrometer"*, *"Jelaskan kode G00/G01 CNC"*, *"Perbedaan SS400, S45C, SUS304"*',
         '- **🦺 Cek Aturan K3 Pabrik:** *"Aturan sarung tangan saat mengoperasikan mesin bubut"*, *"Aturan pembersihan geram"*, *"Keselamatan crane 玉掛け"*',
-        '- **📖 Cari Kosakata Jepang–Indonesia:** *"Cari kosakata: マイクロメータ"*, *"ノギス"*, *"焼き入れ"*',
-        '- **📝 Latihan Soal Ujian Tokutei:** *"Berikan saya 1 soal latihan ujian Tokutei"*',
+        '- **📖 Kamus 16 Bidang Tokutei (1.500 Istilah):** *"Cari kosakata: 巻き込まれ"*, *"Kosakata Kaigo"*, *"マイクロメータ"*',
+        '- **📝 Latihan Soal (Bank 84 Soal):** *"Berikan saya 1 soal latihan ujian Tokutei"*',
       ].join('\n'),
       toolCalls,
       mode: 'local',
+      lang,
     };
   }
 
   return {
     reply: [
-      `Tôi là **Tokutei Cơ Khí AI Sensei (特定技能・機械金属加工 AI先生)**. Hiện tại tôi chưa tìm thấy khớp chính xác cho *"${text}"*, nhưng tôi có thể hỗ trợ bạn ngay bằng 5 công cụ kỹ thuật chuyên ngành:`,
+      `Tôi là **Tokutei Cơ Khí AI Sensei (特定技能 AI先生)**. Hiện tại tôi chưa tìm thấy khớp chính xác cho *"${text}"*, nhưng tôi có thể hỗ trợ bạn ngay bằng 6 công cụ kỹ thuật kết nối toàn bộ kho kiến thức:`,
       '',
       '- **⚙️ Tính chế độ cắt:** *"Tính vòng quay N khi D=50mm, V=100m/min"* hoặc *"Tính Vf khi f=0.2, N=800"*',
       '- **📐 Giải thích ký hiệu bản vẽ JIS:** *"Giải thích ký hiệu độ nhám Ra và dung sai H7"* hoặc *"第三角法 là gì?"*',
+      '- **📚 Giải thích bài học & CNC (12 bài + 4 KYT):** *"Cách đọc thước cặp & panme"*, *"Giải thích mã lệnh CNC G00/G01"*, *"Phân biệt SS400, S45C, SUS304"*',
       '- **🦺 Kiểm tra quy tắc an toàn xưởng:** *"Quy tắc đeo găng tay khi đứng máy tiện"*, *"Quy tắc dọn phoi"*, *"An toàn cầu trục 玉掛け"*',
-      '- **📖 Tra từ vựng Nhật–Việt (46 thuật ngữ tủ):** *"Tra từ vựng: マイクロメータ"*, *"ノギス"*, *"焼き入れ"*',
-      '- **📝 Luyện câu hỏi trắc nghiệm Tokutei:** *"Cho tôi 1 câu hỏi ôn thi Tokutei"*',
+      '- **📖 Từ điển 16 ngành Tokutei (1.500 thuật ngữ):** *"Tra từ vựng: マイクロメータ"*, *"巻き込まれ"*, *"Kaigo"*',
+      '- **📝 Luyện câu hỏi trắc nghiệm (84 câu):** *"Cho tôi 1 câu hỏi ôn thi Tokutei"*',
     ].join('\n'),
     toolCalls,
     mode: 'local',
+    lang,
   };
 }
 
@@ -650,9 +766,10 @@ function formatVocabMatches(matches: LocalizedMechanicalTerm[], lang: AppLanguag
     if (lang === 'id') {
       const lines = [
         `### 📖 ${m.kanji}（${m.reading} / *${m.romaji}*）`,
+        `- **Bidang:** ${m.industryName}`,
         `- **Arti Bahasa Indonesia:** **${m.meaning}**`,
-        `- **Contoh di Pabrik (JP):** ${m.factoryUsageJa}`,
-        `- **Penjelasan:** ${m.factoryUsage}`,
+        `- **Contoh di Tempat Kerja (JP):** ${m.factoryUsageJa}`,
+        `- **Terjemahan (ID):** ${m.factoryUsage}`,
       ];
       if (m.examTip) {
         lines.push(`- **🎯 Tips Ujian Tokutei:** ${m.examTip}`);
@@ -662,6 +779,7 @@ function formatVocabMatches(matches: LocalizedMechanicalTerm[], lang: AppLanguag
 
     const lines = [
       `### 📖 ${m.kanji}（${m.reading} / *${m.romaji}*）`,
+      `- **Ngành:** ${m.industryName}`,
       `- **Nghĩa tiếng Việt:** **${m.meaning}**`,
       `- **Ví dụ nhà máy (JP):** ${m.factoryUsageJa}`,
       `- **Dịch nghĩa (VI):** ${m.factoryUsage}`,
@@ -672,6 +790,66 @@ function formatVocabMatches(matches: LocalizedMechanicalTerm[], lang: AppLanguag
     return lines.join('\n');
   });
   return blocks.join('\n\n');
+}
+
+function formatLessonMatch(match: LocalizedLessonMatch, lang: AppLanguage): string {
+  const lines: string[] = [];
+
+  if (lang === 'id') {
+    lines.push(
+      `### 📚 ${match.title}`,
+      `- **Bahasa Jepang:** ${match.titleJa}${match.reading ? `（${match.reading}）` : ''}`,
+      `- **Ringkasan:** ${match.summary}`
+    );
+    for (const sec of match.sections) {
+      lines.push('', `**▸ ${sec.heading}**`, sec.content);
+      if (sec.keyPoints && sec.keyPoints.length > 0) {
+        for (const pt of sec.keyPoints.slice(0, 5)) {
+          lines.push(`- ${pt}`);
+        }
+      }
+      if (sec.warning) {
+        lines.push(`- **⚠️ Peringatan Keselamatan:** ${sec.warning}`);
+      }
+      if (sec.tip) {
+        lines.push(`- **🎯 Tips Ujian Tokutei:** ${sec.tip}`);
+      }
+    }
+    if (match.countermeasures && match.countermeasures.length > 0) {
+      lines.push('', '**✅ Tindakan Pencegahan Standar Pabrik Jepang:**');
+      for (const cm of match.countermeasures) {
+        lines.push(`- ${cm}`);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  lines.push(
+    `### 📚 ${match.title}`,
+    `- **Tiếng Nhật:** ${match.titleJa}${match.reading ? `（${match.reading}）` : ''}`,
+    `- **Tóm tắt:** ${match.summary}`
+  );
+  for (const sec of match.sections) {
+    lines.push('', `**▸ ${sec.heading}**`, sec.content);
+    if (sec.keyPoints && sec.keyPoints.length > 0) {
+      for (const pt of sec.keyPoints.slice(0, 5)) {
+        lines.push(`- ${pt}`);
+      }
+    }
+    if (sec.warning) {
+      lines.push(`- **⚠️ Cảnh báo an toàn:** ${sec.warning}`);
+    }
+    if (sec.tip) {
+      lines.push(`- **🎯 Mẹo thi Tokutei:** ${sec.tip}`);
+    }
+  }
+  if (match.countermeasures && match.countermeasures.length > 0) {
+    lines.push('', '**✅ Biện pháp phòng tránh chuẩn xưởng Nhật:**');
+    for (const cm of match.countermeasures) {
+      lines.push(`- ${cm}`);
+    }
+  }
+  return lines.join('\n');
 }
 
 function formatDrawingEntry(entry: LocalizedDrawingSymbol, lang: AppLanguage): string {
@@ -751,16 +929,17 @@ function formatSafetyEntry(rule: LocalizedSafetyRule, lang: AppLanguage): string
 // ============================================================================
 export async function runTokuteiAgent(
   messages: AgentMessage[],
-  lang: AppLanguage = 'vi'
+  lang?: AppLanguage
 ): Promise<AgentRunResult> {
+  const resolvedLang = resolveAgentLanguage(messages, lang);
   const apiKey = process.env.AI_GATEWAY_API_KEY || process.env.OPENAI_API_KEY;
 
   if (apiKey && apiKey.trim().length > 0) {
-    const cloudResult = await runCloudAgent(messages, apiKey.trim(), lang);
+    const cloudResult = await runCloudAgent(messages, apiKey.trim(), resolvedLang);
     if (cloudResult) {
       return cloudResult;
     }
   }
 
-  return runLocalEngineeringAgent(messages, lang);
+  return runLocalEngineeringAgent(messages, resolvedLang);
 }
