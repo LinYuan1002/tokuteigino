@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --blueprint: #1d4ed8;
+  --safety: #d97706;
+  --border: #e2e8f0;
+  --cad-line: rgba(29, 78, 216, 0.05);
+  --cad-line-major: rgba(29, 78, 216, 0.09);
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+}
+
+.dark {
+  --canvas: #0b1220;
+  --surface: #111b2e;
+  --surface-muted: #17233a;
+  --ink: #f1f5f9;
+  --ink-muted: #94a3b8;
+  --blueprint: #3b82f6;
+  --safety: #f59e0b;
+  --border: #1e2f4d;
+  --cad-line: rgba(96, 165, 250, 0.055);
+  --cad-line-major: rgba(96, 165, 250, 0.11);
+  --scrollbar-track: #0b1220;
+  --scrollbar-thumb: #1e2f4d;
+  --scrollbar-thumb-hover: #334e7b;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased transition-colors duration-300 selection:bg-blue-100 selection:text-blue-900 dark:bg-[#0b1220] dark:text-slate-100 dark:selection:bg-blue-500/30 dark:selection:text-blue-100;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid var(--scrollbar-track);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+}
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, var(--cad-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--cad-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.cad-grid {
+  background-image:
+    linear-gradient(to right, var(--cad-line-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--cad-line-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--cad-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--cad-line) 1px, transparent 1px);
+  background-size: 112px 112px, 112px 112px, 28px 28px, 28px 28px;
+}
