@@ -18,7 +18,7 @@ import {
   Target,
   XCircle,
 } from 'lucide-react';
-import { CATEGORIES, EXAM_QUESTIONS } from '@/data';
+import { CATEGORIES, EXAM_QUESTIONS, EXAM_QUESTIONS_ID_MAP } from '@/data';
 import { useStudyProgress } from '@/lib/progress';
 import { useLanguage } from '@/components/LanguageProvider';
 import { CATEGORY_LABELS_ID, getUiText } from '@/lib/i18n';
@@ -48,9 +48,9 @@ function formatTime(totalSeconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, lang: AppLanguage): string {
   try {
-    return new Intl.DateTimeFormat('vi-VN', {
+    return new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'vi-VN', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -62,23 +62,26 @@ function formatDate(iso: string): string {
   }
 }
 
-function difficultyLabel(d: ExamQuestion['difficulty']): { text: string; className: string } {
+function difficultyLabel(
+  d: ExamQuestion['difficulty'],
+  isId: boolean
+): { text: string; className: string } {
   if (d === 'basic') {
     return {
-      text: 'Cơ bản',
+      text: isId ? 'Dasar' : 'Cơ bản',
       className:
         'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
     };
   }
   if (d === 'hard') {
     return {
-      text: 'Nâng cao',
+      text: isId ? 'Lanjutan' : 'Nâng cao',
       className:
         'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
     };
   }
   return {
-    text: 'Tiêu chuẩn',
+    text: isId ? 'Standar' : 'Tiêu chuẩn',
     className:
       'bg-blue-50 text-[#1d4ed8] ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30',
   };
@@ -107,7 +110,7 @@ export default function ExamPage() {
   const [practiceCategory, setPracticeCategory] = useState<LessonCategory>(
     CATEGORIES[0]?.id ?? 'safety'
   );
-  const [hideVietnamese, setHideVietnamese] = useState(false);
+  const [hideTranslation, setHideTranslation] = useState(false);
 
   // Active exam state
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
@@ -168,7 +171,7 @@ export default function ExamPage() {
     if (mode === 'mock') {
       const target = Math.min(mockCount, EXAM_QUESTIONS.length);
       pool = shuffleQuestions(EXAM_QUESTIONS).slice(0, target);
-      setTimeLimitSec(target * 60); // 1 minute per question
+      setTimeLimitSec(target * 60);
     } else {
       const filtered = EXAM_QUESTIONS.filter((q) => q.category === practiceCategory);
       pool = shuffleQuestions(filtered);
@@ -223,9 +226,10 @@ export default function ExamPage() {
   const handleSubmitClick = () => {
     const unanswered = questions.length - answeredCount;
     if (unanswered > 0) {
-      const ok = window.confirm(
-        `Bạn còn ${unanswered} câu chưa trả lời. Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`
-      );
+      const msg = isId
+        ? `Masih ada ${unanswered} soal yang belum dijawab. Yakin ingin mengumpulkan jawaban sekarang?`
+        : `Bạn còn ${unanswered} câu chưa trả lời. Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`;
+      const ok = window.confirm(msg);
       if (!ok) return;
     }
     finishExam(elapsedSec, answers, questions);
@@ -273,6 +277,21 @@ export default function ExamPage() {
 
   const wrongCount = resultSummary.total - resultSummary.score;
 
+  // Helper to get localized question/options/explanation
+  const getLocalizedQuestion = (q: ExamQuestion) => {
+    const idTrans = isId ? EXAM_QUESTIONS_ID_MAP[q.id] : undefined;
+    return {
+      text: idTrans?.questionId ?? q.questionVi,
+      options: q.options.map((opt, idx) => ({
+        ja: opt.ja,
+        translated: idTrans?.optionsId?.[idx] ?? opt.vi,
+      })),
+      explanation: idTrans?.explanationId ?? q.explanationVi,
+    };
+  };
+
+  const activeLocalized = currentQuestion ? getLocalizedQuestion(currentQuestion) : null;
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* ==================== SETUP SCREEN ==================== */}
@@ -309,7 +328,7 @@ export default function ExamPage() {
             {/* Mode Selection & Options */}
             <GlassCard className="space-y-5 p-6 lg:col-span-8">
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                1. Chọn chế độ làm bài
+                {isId ? '1. Pilih mode ujian' : '1. Chọn chế độ làm bài'}
               </h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <button
@@ -388,7 +407,7 @@ export default function ExamPage() {
                 {mode === 'mock' ? (
                   <div>
                     <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-100">
-                      2. Chọn số lượng câu hỏi
+                      {isId ? '2. Pilih jumlah soal' : '2. Chọn số lượng câu hỏi'}
                     </h3>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                       {([15, 20, 30, 40, 50] as const).map((count) => {
@@ -405,9 +424,11 @@ export default function ExamPage() {
                                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#1e2f4d] dark:bg-[#0b1220]/60 dark:text-slate-200 dark:hover:bg-[#17233a]'
                             }`}
                           >
-                            <p className="text-lg font-bold">{actual} câu</p>
+                            <p className="text-lg font-bold">
+                              {actual} {isId ? 'soal' : 'câu'}
+                            </p>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
-                              {actual} phút
+                              {actual} {isId ? 'menit' : 'phút'}
                             </p>
                           </button>
                         );
@@ -417,7 +438,7 @@ export default function ExamPage() {
                 ) : (
                   <div>
                     <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-slate-100">
-                      2. Chọn chuyên đề muốn luyện
+                      {isId ? '2. Pilih modul latihan' : '2. Chọn chuyên đề muốn luyện'}
                     </h3>
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       {CATEGORIES.map((cat) => {
@@ -463,7 +484,7 @@ export default function ExamPage() {
               <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-[#1e2f4d] dark:bg-[#0b1220]/70">
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5 text-slate-600 dark:text-slate-400">
-                    {hideVietnamese ? (
+                    {hideTranslation ? (
                       <EyeOff className="h-5 w-5 text-[#1d4ed8] dark:text-blue-400" />
                     ) : (
                       <Eye className="h-5 w-5" />
@@ -471,11 +492,13 @@ export default function ExamPage() {
                   </div>
                   <div>
                     <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      {ui.hideTranslation}
+                      {isId
+                        ? 'Sembunyikan terjemahan Indonesia (Hanya Bahasa Jepang)'
+                        : ui.hideTranslation}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {isId
-                        ? 'Hanya tampilkan soal & 4 pilihan dalam Bahasa Jepang seperti ujian asli.'
+                        ? 'Hanya tampilkan soal & 4 pilihan dalam Bahasa Jepang seperti ujian asli. Terjemahan tetap muncul di pembahasan.'
                         : 'Chỉ hiển thị câu hỏi và 4 đáp án bằng tiếng Nhật như phòng thi thật. Bản dịch sẽ hiện đầy đủ khi xem giải thích.'}
                     </p>
                   </div>
@@ -483,15 +506,15 @@ export default function ExamPage() {
                 <button
                   type="button"
                   role="switch"
-                  aria-checked={hideVietnamese}
-                  onClick={() => setHideVietnamese((prev) => !prev)}
+                  aria-checked={hideTranslation}
+                  onClick={() => setHideTranslation((prev) => !prev)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                    hideVietnamese ? 'bg-[#1d4ed8]' : 'bg-slate-300 dark:bg-[#1e2f4d]'
+                    hideTranslation ? 'bg-[#1d4ed8]' : 'bg-slate-300 dark:bg-[#1e2f4d]'
                   }`}
                 >
                   <span
                     className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
-                      hideVietnamese ? 'translate-x-5' : 'translate-x-0'
+                      hideTranslation ? 'translate-x-5' : 'translate-x-0'
                     }`}
                   />
                 </button>
@@ -516,28 +539,56 @@ export default function ExamPage() {
               <GlassCard className="p-5">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
                   <Target className="h-4 w-4 text-[#1d4ed8] dark:text-blue-400" />
-                  Cấu trúc đề thi Tokutei Cơ khí
+                  {isId ? 'Struktur Ujian Tokutei Mekanik' : 'Cấu trúc đề thi Tokutei Cơ khí'}
                 </h3>
                 <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   <li className="flex items-start gap-2">
                     <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d4ed8] dark:bg-blue-400" />
                     <span>
-                      <strong>An toàn lao động &amp; 5S / KYT:</strong> chiếm tỉ trọng cao nhất,
-                      nhiều câu hỏi tình huống máy tiện, phay, mài.
+                      {isId ? (
+                        <>
+                          <strong>Keselamatan Kerja &amp; 5S / KYT:</strong> porsi terbesar, banyak
+                          kasus mesin bubut, frais, dan gerinda.
+                        </>
+                      ) : (
+                        <>
+                          <strong>An toàn lao động &amp; 5S / KYT:</strong> chiếm tỉ trọng cao nhất,
+                          nhiều câu hỏi tình huống máy tiện, phay, mài.
+                        </>
+                      )}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d4ed8] dark:bg-blue-400" />
                     <span>
-                      <strong>Bản vẽ kỹ thuật (JIS) &amp; Đo lường:</strong> góc chiếu thứ 3, ký
-                      hiệu độ nhám Ra, dung sai, đọc thước cặp &amp; panme.
+                      {isId ? (
+                        <>
+                          <strong>Gambar Teknik (JIS) &amp; Alat Ukur:</strong> proyeksi sudut ke-3,
+                          simbol kekasaran Ra, toleransi, baca jangka sorong &amp; mikrometer.
+                        </>
+                      ) : (
+                        <>
+                          <strong>Bản vẽ kỹ thuật (JIS) &amp; Đo lường:</strong> góc chiếu thứ 3, ký
+                          hiệu độ nhám Ra, dung sai, đọc thước cặp &amp; panme.
+                        </>
+                      )}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d4ed8] dark:bg-blue-400" />
                     <span>
-                      <strong>Mẹo đạt ≥ 65%:</strong> dùng nút <em>Đánh dấu</em> cho câu phân vân
-                      và bật chế độ <em>Đề Nhật thuần</em> trước ngày thi 1 tuần.
+                      {isId ? (
+                        <>
+                          <strong>Tips lulus ≥ 65%:</strong> gunakan tombol <em>Tandai</em> untuk
+                          soal ragu dan aktifkan mode <em>Hanya Bahasa Jepang</em> 1 minggu sebelum
+                          ujian.
+                        </>
+                      ) : (
+                        <>
+                          <strong>Mẹo đạt ≥ 65%:</strong> dùng nút <em>Đánh dấu</em> cho câu phân
+                          vân và bật chế độ <em>Đề Nhật thuần</em> trước ngày thi 1 tuần.
+                        </>
+                      )}
                     </span>
                   </li>
                 </ul>
@@ -545,17 +596,21 @@ export default function ExamPage() {
 
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-500/30 dark:bg-amber-500/10">
                 <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
-                  Thống kê cá nhân
+                  {isId ? 'Statistik Pribadi' : 'Thống kê cá nhân'}
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-white p-3 ring-1 ring-amber-200/70 dark:bg-[#111b2e] dark:ring-amber-500/25">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Số lần đã thi</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isId ? 'Total try out' : 'Số lần đã thi'}
+                    </p>
                     <p className="mt-0.5 text-xl font-bold text-slate-900 dark:text-slate-100">
                       {progress.examHistory.length}
                     </p>
                   </div>
                   <div className="rounded-xl bg-white p-3 ring-1 ring-amber-200/70 dark:bg-[#111b2e] dark:ring-amber-500/25">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Điểm cao nhất</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isId ? 'Skor tertinggi' : 'Điểm cao nhất'}
+                    </p>
                     <p className="mt-0.5 text-xl font-bold text-[#1d4ed8] dark:text-blue-400">
                       {progress.examHistory.length > 0
                         ? `${Math.max(
@@ -577,34 +632,45 @@ export default function ExamPage() {
       )}
 
       {/* ==================== ACTIVE EXAM SCREEN ==================== */}
-      {phase === 'active' && currentQuestion && (
+      {phase === 'active' && currentQuestion && activeLocalized && (
         <FadeIn className="space-y-5">
           {/* Top sticky status bar */}
           <GlassCard className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-[#1d4ed8] ring-1 ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30">
-                {mode === 'mock' ? 'Thi thử bấm giờ' : 'Luyện chuyên đề'}
+                {mode === 'mock' ? ui.modeMock : ui.modePractice}
               </span>
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                Câu {currentIdx + 1} / {questions.length}
+                {isId ? 'Soal' : 'Câu'} {currentIdx + 1} / {questions.length}
               </span>
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                (Đã trả lời: <strong>{answeredCount}</strong>/{questions.length})
+                ({isId ? 'Terjawab:' : 'Đã trả lời:'} <strong>{answeredCount}</strong>/
+                {questions.length})
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => setHideVietnamese((prev) => !prev)}
+                onClick={() => setHideTranslation((prev) => !prev)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                  hideVietnamese
+                  hideTranslation
                     ? 'border-blue-300 bg-blue-50 text-[#1d4ed8] dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300'
                     : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-[#1e2f4d] dark:bg-[#17233a] dark:text-slate-300 dark:hover:bg-[#1e2f4d]'
                 }`}
               >
-                {hideVietnamese ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                {hideVietnamese ? 'Đang ẩn tiếng Việt' : 'Đang hiện song ngữ'}
+                {hideTranslation ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+                {hideTranslation
+                  ? isId
+                    ? 'Hanya Bahasa Jepang'
+                    : 'Đang ẩn tiếng Việt'
+                  : isId
+                    ? 'Mode Bilingual'
+                    : 'Đang hiện song ngữ'}
               </button>
 
               <div
@@ -613,6 +679,7 @@ export default function ExamPage() {
                     ? 'animate-pulse bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30'
                     : 'bg-slate-100 text-slate-800 ring-slate-200 dark:bg-[#0b1220] dark:text-slate-100 dark:ring-[#1e2f4d]'
                 }`}
+                title={ui.timeLeft}
               >
                 <Clock className="h-4 w-4" />
                 {formatTime(remainingSec)}
@@ -637,15 +704,17 @@ export default function ExamPage() {
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-[#17233a] dark:text-slate-300">
-                      {categoryMap.get(currentQuestion.category)?.titleVi ??
-                        currentQuestion.category}
+                      {getCategoryTitle(
+                        currentQuestion.category,
+                        categoryMap.get(currentQuestion.category)?.titleVi
+                      )}
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-                        difficultyLabel(currentQuestion.difficulty).className
+                        difficultyLabel(currentQuestion.difficulty, isId).className
                       }`}
                     >
-                      {difficultyLabel(currentQuestion.difficulty).text}
+                      {difficultyLabel(currentQuestion.difficulty, isId).text}
                     </span>
                   </div>
 
@@ -659,7 +728,11 @@ export default function ExamPage() {
                     }`}
                   >
                     <Flag className="h-3.5 w-3.5" />
-                    {flaggedIds.includes(currentQuestion.id) ? 'Đã đánh dấu' : 'Đánh dấu xem lại'}
+                    {flaggedIds.includes(currentQuestion.id)
+                      ? isId
+                        ? 'Ditandai'
+                        : 'Đã đánh dấu'
+                      : ui.flagQuestion}
                   </button>
                 </div>
 
@@ -668,17 +741,17 @@ export default function ExamPage() {
                   <p className="font-jp text-lg font-bold leading-relaxed text-slate-900 dark:text-slate-100">
                     {currentQuestion.questionJa}
                   </p>
-                  {(!hideVietnamese ||
+                  {(!hideTranslation ||
                     (mode === 'practice' && answers[currentQuestion.id] !== undefined)) && (
                     <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                      {currentQuestion.questionVi}
+                      {activeLocalized.text}
                     </p>
                   )}
                 </div>
 
                 {/* 4 Options */}
                 <div className="mt-5 space-y-3">
-                  {currentQuestion.options.map((opt, optIdx) => {
+                  {activeLocalized.options.map((opt, optIdx) => {
                     const selectedIdx = answers[currentQuestion.id];
                     const isSelected = selectedIdx === optIdx;
                     const practiceRevealed = mode === 'practice' && selectedIdx !== undefined;
@@ -726,8 +799,10 @@ export default function ExamPage() {
                           <p className="font-jp text-sm font-semibold text-slate-900 dark:text-slate-100">
                             {opt.ja}
                           </p>
-                          {(!hideVietnamese || practiceRevealed) && (
-                            <p className="text-xs text-slate-600 dark:text-slate-300">{opt.vi}</p>
+                          {(!hideTranslation || practiceRevealed) && (
+                            <p className="text-xs text-slate-600 dark:text-slate-300">
+                              {opt.translated}
+                            </p>
                           )}
                         </div>
                         {practiceRevealed && isCorrectOpt && (
@@ -758,11 +833,15 @@ export default function ExamPage() {
                       }`}
                     >
                       {answers[currentQuestion.id] === currentQuestion.correctIndex
-                        ? 'Chính xác!'
-                        : `Chưa đúng — Đáp án đúng là ${OPTION_LETTERS[currentQuestion.correctIndex]}`}
+                        ? isId
+                          ? 'Benar!'
+                          : 'Chính xác!'
+                        : isId
+                          ? `Kurang tepat — Jawaban yang benar adalah ${OPTION_LETTERS[currentQuestion.correctIndex]}`
+                          : `Chưa đúng — Đáp án đúng là ${OPTION_LETTERS[currentQuestion.correctIndex]}`}
                     </p>
                     <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-                      {currentQuestion.explanationVi}
+                      {activeLocalized.explanation}
                     </p>
                   </div>
                 )}
@@ -776,7 +855,7 @@ export default function ExamPage() {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#1e2f4d] dark:bg-[#17233a] dark:text-slate-200 dark:hover:bg-[#1e2f4d]"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    Câu trước
+                    {isId ? 'Soal sebelumnya' : 'Câu trước'}
                   </button>
 
                   {currentIdx < questions.length - 1 ? (
@@ -785,7 +864,7 @@ export default function ExamPage() {
                       onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500"
                     >
-                      Câu tiếp theo
+                      {isId ? 'Soal berikutnya' : 'Câu tiếp theo'}
                       <ChevronRight className="h-4 w-4" />
                     </button>
                   ) : (
@@ -795,7 +874,7 @@ export default function ExamPage() {
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-5 py-2 text-sm font-bold text-white transition hover:bg-blue-700"
                     >
                       <ClipboardCheck className="h-4 w-4" />
-                      Hoàn thành &amp; Nộp bài
+                      {isId ? 'Selesai & Kumpulkan' : 'Hoàn thành & Nộp bài'}
                     </button>
                   )}
                 </div>
@@ -856,13 +935,15 @@ export default function ExamPage() {
                 <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-[#1e2f4d] dark:text-slate-400">
                   <div className="flex items-center gap-2">
                     <span className="h-3 w-3 rounded border border-blue-300 bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/20" />
-                    <span>Đã trả lời</span>
+                    <span>{isId ? 'Sudah dijawab' : 'Đã trả lời'}</span>
                     <span className="ml-3 h-3 w-3 rounded border border-slate-200 bg-white dark:border-[#1e2f4d] dark:bg-[#0b1220]" />
-                    <span>Chưa trả lời</span>
+                    <span>{isId ? 'Belum dijawab' : 'Chưa trả lời'}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                    <span>Đánh dấu xem lại ({flaggedIds.length})</span>
+                    <span>
+                      {isId ? 'Ditandai ragu-ragu' : 'Đánh dấu xem lại'} ({flaggedIds.length})
+                    </span>
                   </div>
                 </div>
               </GlassCard>
@@ -897,14 +978,18 @@ export default function ExamPage() {
                     )}
                   </span>
                   <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
-                    Kết quả: {resultSummary.score} / {resultSummary.total} câu đúng (
-                    {resultSummary.percent}%)
+                    {isId
+                      ? `Hasil: ${resultSummary.score} / ${resultSummary.total} benar (${resultSummary.percent}%)`
+                      : `Kết quả: ${resultSummary.score} / ${resultSummary.total} câu đúng (${resultSummary.percent}%)`}
                   </h2>
                   <p className="mt-1 text-sm text-white/90">
-                    Thời gian làm bài: {formatTime(finalDurationSec)} ·{' '}
+                    {isId ? 'Durasi:' : 'Thời gian làm bài:'} {formatTime(finalDurationSec)} ·{' '}
                     {mode === 'mock'
-                      ? 'Chế độ Thi thử bấm giờ'
-                      : `Luyện chuyên đề: ${categoryMap.get(practiceCategory)?.titleVi ?? practiceCategory}`}
+                      ? ui.modeMock
+                      : `${ui.modePractice}: ${getCategoryTitle(
+                          practiceCategory,
+                          categoryMap.get(practiceCategory)?.titleVi
+                        )}`}
                   </p>
                 </div>
 
@@ -922,7 +1007,7 @@ export default function ExamPage() {
                     onClick={() => setPhase('setup')}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/25"
                   >
-                    Về màn hình thiết lập
+                    {isId ? 'Kembali ke Pengaturan' : 'Về màn hình thiết lập'}
                   </button>
                 </div>
               </div>
@@ -974,7 +1059,7 @@ export default function ExamPage() {
           <GlassCard className="p-6">
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Xem lại chi tiết câu hỏi &amp; giải thích
+                {isId ? 'Pembahasan Detail Soal & Jawaban' : 'Xem lại chi tiết câu hỏi & giải thích'}
               </h3>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-[#1e2f4d] dark:bg-[#0b1220]">
                 <button
@@ -1004,7 +1089,9 @@ export default function ExamPage() {
 
             {filteredReviewQuestions.length === 0 ? (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 text-center text-sm font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                Xuất sắc! Bạn không làm sai câu nào trong bài thi này.
+                {isId
+                  ? 'Luar biasa! Tidak ada jawaban salah pada ujian ini.'
+                  : 'Xuất sắc! Bạn không làm sai câu nào trong bài thi này.'}
               </div>
             ) : (
               <div className="space-y-4">
@@ -1012,6 +1099,7 @@ export default function ExamPage() {
                   const originalIdx = questions.findIndex((item) => item.id === q.id);
                   const userAns = answers[q.id];
                   const isCorrect = userAns === q.correctIndex;
+                  const localized = getLocalizedQuestion(q);
                   return (
                     <div
                       key={q.id}
@@ -1024,20 +1112,26 @@ export default function ExamPage() {
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white dark:bg-blue-600">
-                            Câu {originalIdx + 1}
+                            {isId ? 'Soal' : 'Câu'} {originalIdx + 1}
                           </span>
                           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                            {categoryMap.get(q.category)?.titleVi ?? q.category}
+                            {getCategoryTitle(q.category, categoryMap.get(q.category)?.titleVi)}
                           </span>
                         </div>
                         {isCorrect ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Đúng
+                            <CheckCircle2 className="h-3.5 w-3.5" /> {isId ? 'Benar' : 'Đúng'}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800 dark:bg-rose-500/20 dark:text-rose-300">
                             <XCircle className="h-3.5 w-3.5" />{' '}
-                            {userAns === undefined ? 'Chưa trả lời' : 'Sai'}
+                            {userAns === undefined
+                              ? isId
+                                ? 'Tidak dijawab'
+                                : 'Chưa trả lời'
+                              : isId
+                                ? 'Salah'
+                                : 'Sai'}
                           </span>
                         )}
                       </div>
@@ -1046,11 +1140,11 @@ export default function ExamPage() {
                         {q.questionJa}
                       </p>
                       <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                        {q.questionVi}
+                        {localized.text}
                       </p>
 
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                        {q.options.map((opt, idx) => {
+                        {localized.options.map((opt, idx) => {
                           const isRight = idx === q.correctIndex;
                           const isPicked = idx === userAns;
                           return (
@@ -1068,15 +1162,19 @@ export default function ExamPage() {
                                 {OPTION_LETTERS[idx] ?? idx + 1}.{' '}
                               </span>
                               <span className="font-jp font-medium">{opt.ja}</span>
-                              <span className="block text-[11px] opacity-80">{opt.vi}</span>
+                              <span className="block text-[11px] opacity-80">
+                                {opt.translated}
+                              </span>
                             </div>
                           );
                         })}
                       </div>
 
                       <div className="mt-3 rounded-lg bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200 dark:bg-[#0b1220]/80 dark:text-slate-200 dark:ring-[#1e2f4d]">
-                        <strong className="text-[#1d4ed8] dark:text-blue-400">Giải thích: </strong>
-                        {q.explanationVi}
+                        <strong className="text-[#1d4ed8] dark:text-blue-400">
+                          {isId ? 'Pembahasan: ' : 'Giải thích: '}
+                        </strong>
+                        {localized.explanation}
                       </div>
                     </div>
                   );
@@ -1115,19 +1213,21 @@ function ExamHistoryTable({
 
       {history.length === 0 ? (
         <div className="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-          Chưa có lịch sử làm bài. Hãy bắt đầu bài thi đầu tiên để theo dõi tiến độ của bạn!
+          {isId
+            ? 'Belum ada riwayat ujian. Mulai try out pertama Anda untuk memantau progres belajar!'
+            : 'Chưa có lịch sử làm bài. Hãy bắt đầu bài thi đầu tiên để theo dõi tiến độ của bạn!'}
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#0b1220]/70 dark:text-slate-400">
               <tr>
-                <th className="px-6 py-3">Thời gian</th>
-                <th className="px-6 py-3">Chế độ</th>
-                <th className="px-6 py-3">Chuyên đề</th>
-                <th className="px-6 py-3">Điểm số</th>
-                <th className="px-6 py-3">Thời lượng</th>
-                <th className="px-6 py-3">Kết quả</th>
+                <th className="px-6 py-3">{isId ? 'Waktu' : 'Thời gian'}</th>
+                <th className="px-6 py-3">{isId ? 'Mode' : 'Chế độ'}</th>
+                <th className="px-6 py-3">{isId ? 'Modul' : 'Chuyên đề'}</th>
+                <th className="px-6 py-3">{isId ? 'Skor' : 'Điểm số'}</th>
+                <th className="px-6 py-3">{isId ? 'Durasi' : 'Thời lượng'}</th>
+                <th className="px-6 py-3">{isId ? 'Hasil' : 'Kết quả'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-[#1e2f4d]">
@@ -1148,10 +1248,10 @@ function ExamHistoryTable({
                     className="hover:bg-slate-50/70 dark:hover:bg-[#17233a]/60"
                   >
                     <td className="whitespace-nowrap px-6 py-3 text-xs text-slate-600 dark:text-slate-300">
-                      {formatDate(item.date)}
+                      {formatDate(item.date, lang)}
                     </td>
                     <td className="whitespace-nowrap px-6 py-3 text-xs font-medium text-slate-800 dark:text-slate-200">
-                      {item.mode === 'mock' ? 'Thi thử bấm giờ' : 'Luyện chuyên đề'}
+                      {item.mode === 'mock' ? ui.modeMock : ui.modePractice}
                     </td>
                     <td className="px-6 py-3 text-xs text-slate-600 dark:text-slate-300">
                       {catLabel}
@@ -1170,7 +1270,13 @@ function ExamHistoryTable({
                             : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30'
                         }`}
                       >
-                        {passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
+                        {passed
+                          ? isId
+                            ? 'LULUS'
+                            : 'ĐẠT'
+                          : isId
+                            ? 'BELUM LULUS'
+                            : 'CHƯA ĐẠT'}
                       </span>
                     </td>
                   </tr>

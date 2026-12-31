@@ -14,7 +14,6 @@ import {
   Clock,
   Cog,
   HelpCircle,
-  Info,
   Layers,
   Lightbulb,
   PenTool,
@@ -23,7 +22,7 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
-import { CATEGORIES, LESSONS } from '@/data';
+import { CATEGORIES, LESSONS, LESSONS_ID_MAP } from '@/data';
 import { useLanguage } from '@/components/LanguageProvider';
 import {
   FadeIn,
@@ -139,6 +138,11 @@ function LessonsContent() {
     return found ?? filteredLessons[0];
   }, [filteredLessons, selectedLessonId]);
 
+  const activeLessonIdTrans = useMemo(() => {
+    if (!activeLesson || lang !== 'id') return null;
+    return LESSONS_ID_MAP[activeLesson.id] ?? null;
+  }, [activeLesson, lang]);
+
   const activeIndex = useMemo(() => {
     if (!activeLesson) return -1;
     return filteredLessons.findIndex((l) => l.id === activeLesson.id);
@@ -240,18 +244,6 @@ function LessonsContent() {
               </div>
             </div>
           </div>
-
-          {lang === 'id' && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-950/35 dark:text-blue-200">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-              <span>
-                Navigasi & judul modul dalam Bahasa Indonesia; isi teks pelajaran
-                mendalam ditampilkan dalam Bahasa Jepang + Vietnam (Anda dapat
-                bertanya penjelasan Bahasa Indonesia kapan saja ke{' '}
-                <strong>AI Sensei</strong>).
-              </span>
-            </div>
-          )}
 
           {/* Category Filter Tabs */}
           <div
@@ -409,7 +401,9 @@ function LessonsContent() {
                             : 'text-slate-900 dark:text-slate-100'
                         }`}
                       >
-                        {lesson.titleVi}
+                        {lang === 'id'
+                          ? (LESSONS_ID_MAP[lesson.id]?.titleId ?? lesson.titleVi)
+                          : lesson.titleVi}
                       </p>
                       <p className="font-jp mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                         {lesson.titleJa}
@@ -475,17 +469,27 @@ function LessonsContent() {
                       {activeLesson.titleJa}
                     </h2>
                     <h3 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-                      {activeLesson.titleVi}
+                      {activeLessonIdTrans?.titleId ?? activeLesson.titleVi}
                     </h3>
                   </div>
 
                   <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50/90 p-4 text-sm leading-relaxed text-slate-700 dark:border-[#1e2f4d] dark:bg-[#17233a]/80 dark:text-slate-200">
-                    {activeLesson.summary}
+                    {activeLessonIdTrans?.summaryId ?? activeLesson.summary}
                   </p>
 
                   {/* Sections */}
                   <div className="mt-8 space-y-8">
-                    {activeLesson.sections.map((section, sIdx) => (
+                    {activeLesson.sections.map((section, sIdx) => {
+                      const secId = activeLessonIdTrans?.sections[sIdx];
+                      const headingText = secId?.headingId ?? section.heading;
+                      const contentText = secId?.contentId ?? section.content;
+                      const keyPointsList =
+                        secId?.keyPointsId ?? section.keyPoints;
+                      const tableData = secId?.tableId ?? section.table;
+                      const warningText = secId?.warningId ?? section.warning;
+                      const tipText = secId?.tipId ?? section.tip;
+
+                      return (
                       <section
                         key={`${activeLesson.id}-sec-${sIdx}`}
                         className="border-t border-slate-100 pt-6 first:border-t-0 first:pt-0 dark:border-[#1e2f4d]"
@@ -494,21 +498,21 @@ function LessonsContent() {
                           <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-extrabold text-[#1d4ed8] dark:bg-blue-500/15 dark:text-blue-400">
                             {sIdx + 1}
                           </span>
-                          <span>{section.heading}</span>
+                          <span>{headingText}</span>
                         </h4>
 
                         <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-slate-700 dark:text-slate-300">
-                          {section.content}
+                          {contentText}
                         </p>
 
                         {/* Key Points Checklist */}
-                        {section.keyPoints && section.keyPoints.length > 0 && (
+                        {keyPointsList && keyPointsList.length > 0 && (
                           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-[#1e2f4d] dark:bg-[#17233a]/60">
                             <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                               {t.lessons.keyPoints}
                             </p>
                             <ul className="space-y-2">
-                              {section.keyPoints.map((point, pIdx) => (
+                              {keyPointsList.map((point, pIdx) => (
                                 <li
                                   key={pIdx}
                                   className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-800 dark:text-slate-200"
@@ -524,14 +528,14 @@ function LessonsContent() {
                         )}
 
                         {/* Responsive Comparison / Formula Table */}
-                        {section.table &&
-                          section.table.headers.length > 0 &&
-                          section.table.rows.length > 0 && (
+                        {tableData &&
+                          tableData.headers.length > 0 &&
+                          tableData.rows.length > 0 && (
                             <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-[#1e2f4d]">
                               <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-[#1e2f4d]">
                                 <thead className="bg-slate-100/90 dark:bg-[#17233a]">
                                   <tr>
-                                    {section.table.headers.map(
+                                    {tableData.headers.map(
                                       (header, hIdx) => (
                                         <th
                                           key={hIdx}
@@ -545,7 +549,7 @@ function LessonsContent() {
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#1e2f4d] dark:bg-[#111b2e]">
-                                  {section.table.rows.map((row, rIdx) => (
+                                  {tableData.rows.map((row, rIdx) => (
                                     <tr
                                       key={rIdx}
                                       className="odd:bg-white even:bg-slate-50/50 dark:odd:bg-[#111b2e] dark:even:bg-[#152238]"
@@ -570,7 +574,7 @@ function LessonsContent() {
                           )}
 
                         {/* Safety Warning Callout */}
-                        {section.warning && (
+                        {warningText && (
                           <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-100">
                             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                             <div className="text-sm leading-relaxed">
@@ -580,13 +584,13 @@ function LessonsContent() {
                                   · 安全注意
                                 </span>
                               </p>
-                              <p className="mt-1">{section.warning}</p>
+                              <p className="mt-1">{warningText}</p>
                             </div>
                           </div>
                         )}
 
                         {/* Exam Tip Callout */}
-                        {section.tip && (
+                        {tipText && (
                           <div className="mt-4 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-950 dark:border-blue-500/35 dark:bg-blue-950/40 dark:text-blue-100">
                             <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-[#1d4ed8] dark:text-blue-400" />
                             <div className="text-sm leading-relaxed">
@@ -596,12 +600,13 @@ function LessonsContent() {
                                   · 試験ポイント
                                 </span>
                               </p>
-                              <p className="mt-1">{section.tip}</p>
+                              <p className="mt-1">{tipText}</p>
                             </div>
                           </div>
                         )}
                       </section>
-                    ))}
+                      );
+                    })}
                   </div>
                 </GlassCard>
 
@@ -645,6 +650,11 @@ function LessonsContent() {
 
                     <div className="mt-5 space-y-5">
                       {activeQuickCheck.map((item, qIdx) => {
+                        const qcId = activeLessonIdTrans?.quickCheck[qIdx];
+                        const questionText = qcId?.questionId ?? item.question;
+                        const optionsList = qcId?.optionsId ?? item.options;
+                        const explanationText =
+                          qcId?.explanationId ?? item.explanation;
                         const picked = quizAnswers[qIdx];
                         const hasAnswered = picked !== undefined;
                         const isCorrect = picked === item.correctIndex;
@@ -656,11 +666,11 @@ function LessonsContent() {
                           >
                             <p className="text-sm font-bold text-slate-900 dark:text-white">
                               {lang === 'id' ? 'Soal' : 'Câu'} {qIdx + 1}:{' '}
-                              {item.question}
+                              {questionText}
                             </p>
 
                             <div className="mt-3 grid gap-2">
-                              {item.options.map((opt, oIdx) => {
+                              {optionsList.map((opt, oIdx) => {
                                 const isSelected = picked === oIdx;
                                 const isRightOption =
                                   oIdx === item.correctIndex;
@@ -725,7 +735,7 @@ function LessonsContent() {
                                     ? `${t.lessons.correct} `
                                     : `${t.lessons.incorrect}: `}
                                 </span>
-                                {item.explanation}
+                                {explanationText}
                               </motion.div>
                             )}
                           </div>
@@ -810,7 +820,7 @@ export default function LessonsPage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-slate-500 dark:text-slate-400 sm:px-6 lg:px-8">
-          Đang tải giáo trình...
+          Loading...
         </div>
       }
     >

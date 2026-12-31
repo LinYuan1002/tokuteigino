@@ -1,3 +1,5 @@
+import type { AppLanguage } from '@/types/tokutei';
+
 export interface ToolDefinition {
   type: 'function';
   function: {
@@ -22,6 +24,17 @@ export interface MechanicalTermEntry {
   examTip?: string;
 }
 
+export interface LocalizedMechanicalTerm {
+  kanji: string;
+  reading: string;
+  romaji: string;
+  meaning: string;
+  category: 'safety' | 'drawing' | 'measuring' | 'machining' | 'materials' | 'qc';
+  factoryUsageJa: string;
+  factoryUsage: string;
+  examTip?: string;
+}
+
 export interface DrawingSymbolEntry {
   symbol: string;
   aliases: string[];
@@ -30,6 +43,17 @@ export interface DrawingSymbolEntry {
   nameVi: string;
   category: string;
   meaningVi: string;
+  example: string;
+  examTip: string;
+}
+
+export interface LocalizedDrawingSymbol {
+  symbol: string;
+  nameJa: string;
+  reading: string;
+  name: string;
+  category: string;
+  meaning: string;
   example: string;
   examTip: string;
 }
@@ -48,6 +72,19 @@ export interface SafetyRuleEntry {
   examTrap: string;
 }
 
+export interface LocalizedSafetyRule {
+  id: string;
+  titleJa: string;
+  reading: string;
+  title: string;
+  riskLevel: 'CRITICAL' | 'HIGH' | 'MEDIUM';
+  ruleJa: string;
+  rule: string;
+  doList: string[];
+  dontList: string[];
+  examTrap: string;
+}
+
 export interface PracticeQuestionEntry {
   id: string;
   category: 'safety' | 'drawing' | 'measuring' | 'machining' | 'materials' | 'qc';
@@ -60,7 +97,7 @@ export interface PracticeQuestionEntry {
 }
 
 // ============================================================================
-// 1. BUILT-IN DICTIONARY (45+ Tokutei Mechanical Terms)
+// 1. BUILT-IN DICTIONARY (46 Tokutei Mechanical Terms)
 // ============================================================================
 const MECHANICAL_TERMS: MechanicalTermEntry[] = [
   // Measuring
@@ -514,13 +551,233 @@ const MECHANICAL_TERMS: MechanicalTermEntry[] = [
   },
 ];
 
+// Complete Indonesian translations for ALL 46 terms (0 Vietnamese fallback)
+const MECHANICAL_TERMS_ID: Record<
+  string,
+  { meaningId: string; factoryUsageId: string; examTipId?: string }
+> = {
+  'ノギス': {
+    meaningId: 'Jangka sorong (Vernier caliper)',
+    factoryUsageId: 'Mengukur diameter luar, diameter dalam, undakan, dan kedalaman dengan jangka sorong.',
+    examTipId: 'Ketelitian standar jangka sorong manual (バーニアノギス) adalah 0.05 mm; baca garis skala vernier yang sejajar dengan skala utama.',
+  },
+  'マイクロメータ': {
+    meaningId: 'Mikrometer luar (Outside micrometer)',
+    factoryUsageId: 'Mikrometer luar menggunakan ratchet stop (ラチェットストップ) agar tekanan pengukuran selalu stabil.',
+    examTipId: 'Ketelitian standar adalah 0.01 mm (1 putaran thimble = 0.5 mm, 50 garis). Selalu periksa titik nol (零点確認) sebelum mengukur.',
+  },
+  'ダイヤルゲージ': {
+    meaningId: 'Dial gauge (indikator jarum)',
+    factoryUsageId: 'Mengukur keolengan (runout) poros dan kerataan permukaan dengan dial gauge.',
+    examTipId: 'Dial gauge adalah alat ukur pembanding (比較測定器); pasang kuat pada magnetic stand (マグネットスタンド).',
+  },
+  'シリンダゲージ': {
+    meaningId: 'Cylinder gauge (alat ukur diameter dalam lubang)',
+    factoryUsageId: 'Memeriksa diameter dalam lubang dan kebulatan menggunakan cylinder gauge.',
+    examTipId: 'Saat mengukur lubang, goyangkan batang ukur perlahan dan baca nilai TERKECIL (最小値) pada posisi tegak lurus sumbu lubang.',
+  },
+  '限界ゲージ': {
+    meaningId: 'Limit gauge (alat ukur batas Go / No-Go)',
+    factoryUsageId: 'Produk dinyatakan lulus jika sisi GO (通り側) masuk dan sisi NO-GO (止まり側) tidak masuk.',
+    examTipId: 'Bedakan 通り側 (GO - masuk) dan 止まり側 (NOT GO - tertahan). Sering dipakai untuk inspeksi produksi massal.',
+  },
+  'ハイトゲージ': {
+    meaningId: 'Height gauge (pengukur ketinggian / penandaan)',
+    factoryUsageId: 'Melakukan pekerjaan penandaan (scribing / けがき) di atas meja rata dengan height gauge.',
+    examTipId: 'Selalu bersihkan permukaan meja rata (定盤 - じょうばん) sebelum meletakkan height gauge.',
+  },
+  'すきまゲージ': {
+    meaningId: 'Feeler gauge (pengukur celah)',
+    factoryUsageId: 'Memeriksa celah antar komponen dengan feeler gauge.',
+  },
+  '定盤': {
+    meaningId: 'Meja rata standar (Surface plate)',
+    factoryUsageId: 'Jangan meletakkan alat atau benda berat secara kasar di atas meja rata.',
+  },
+  '旋盤': {
+    meaningId: 'Mesin bubut (Lathe)',
+    factoryUsageId: 'Membubut diameter luar dan muka (facing) batang silinder pada mesin bubut.',
+    examTipId: 'DILARANG KERAS memakai sarung tangan kain (軍手) saat mengoperasikan mesin bubut karena risiko terlilit chuck (チャック).',
+  },
+  'フライス盤': {
+    meaningId: 'Mesin frais (Milling machine)',
+    factoryUsageId: 'Mengerjakan alur dan permukaan datar pada mesin frais vertikal.',
+    examTipId: 'Bedakan climb milling / down cut (ダウンカット) dan conventional milling / up cut (アップカット).',
+  },
+  'ボール盤': {
+    meaningId: 'Mesin bor duduk / tegak (Drilling machine)',
+    factoryUsageId: 'Saat mengebor, wajib menjepit benda kerja dengan ragum (バイス) dan melepas sarung tangan.',
+    examTipId: 'Dilarang menahan benda kerja kecil dengan tangan kosong saat mengebor karena dapat berputar dan melukai tangan.',
+  },
+  '研削盤': {
+    meaningId: 'Mesin gerinda (Grinding machine)',
+    factoryUsageId: 'Sebelum memakai mesin gerinda, periksa keretakan batu dan lakukan uji jalan tanpa beban (≥ 1 menit).',
+    examTipId: 'Setelah mengganti batu baru, wajib uji jalan ≥ 3 menit; berdirilah menyamping saat menyalakan mesin.',
+  },
+  'マシニングセンタ': {
+    meaningId: 'Machining Center CNC',
+    factoryUsageId: 'Machining center dilengkapi ATC (Automatic Tool Changer / pengganti pahat otomatis).',
+    examTipId: 'Tutup rapat pintu pengaman (安全扉) dan pastikan interlock aktif saat operasi otomatis.',
+  },
+  '切削速度': {
+    meaningId: 'Kecepatan potong (V, satuan m/min)',
+    factoryUsageId: 'Kecepatan potong dihitung dengan rumus V = πDN / 1000.',
+    examTipId: 'Rumus paling sering muncul di ujian! Ingat satuan: D dalam mm, N dalam rpm (min⁻¹), V dalam m/min.',
+  },
+  '送り速度': {
+    meaningId: 'Kecepatan pemakanan / Feed rate (Vf, satuan mm/min)',
+    factoryUsageId: 'Jika kecepatan pemakanan terlalu tinggi, permukaan hasil pemotongan menjadi kasar.',
+  },
+  '切りくず': {
+    meaningId: 'Geram / tatal potongan logam (Chips)',
+    factoryUsageId: 'Jangan menyentuh geram dengan tangan kosong; bersihkan memakai sikat atau pengait.',
+    examTipId: 'Dilarang meniup geram sembarangan dengan air blow (エアブロー) karena dapat mengenai mata atau masuk ke rel mesin.',
+  },
+  '切削油': {
+    meaningId: 'Minyak potong / cairan pendingin (Coolant)',
+    factoryUsageId: 'Minyak potong memiliki 3 peran utama: pendinginan, pelumasan, dan pembuangan geram.',
+    examTipId: 'Soal wajib hafal: 3 fungsi 切削油 adalah 冷却 (pendinginan), 潤滑 (pelumasan), dan 切りくず排出 (pembuangan geram).',
+  },
+  'チャック': {
+    meaningId: 'Chuck / cekam mesin bubut',
+    factoryUsageId: 'Dilarang keras menyalakan mesin ketika kunci chuck (チャックハンドル) masih menancap.',
+    examTipId: 'Lupa mencabut kunci chuck adalah penyebab kecelakaan serius yang sering muncul di soal KYT.',
+  },
+  'バイト': {
+    meaningId: 'Pahat bubut (Turning tool)',
+    factoryUsageId: 'Ujung potong pahat bubut harus disetel tepat setinggi sumbu pusat (芯高) benda kerja.',
+  },
+  'バリ取り': {
+    meaningId: 'Penghilangan burr / gerigi tepi (Deburring)',
+    factoryUsageId: 'Setelah pemesinan, bersihkan burr menggunakan kikir atau chamfer cutter.',
+  },
+  '面取り': {
+    meaningId: 'Chamfering / pemotongan sudut miring tepi',
+    factoryUsageId: 'Jika gambar bertuliskan C2, lakukan chamfer sudut 45° selebar 2 mm.',
+  },
+  'タップ': {
+    meaningId: 'Tap (pembuat ulir dalam)',
+    factoryUsageId: 'Bor lubang awal (下穴) terlebih dahulu lalu potong ulir dalam menggunakan tap.',
+    examTipId: 'Diameter lubang bor awal (下穴径) ≈ diameter nominal − pitch (D − P). Contoh: M10×1.5 → bor sekitar Ø8.5 mm.',
+  },
+  'リーマ': {
+    meaningId: 'Reamer (penghalus lubang presisi)',
+    factoryUsageId: 'Setelah pengeboran, haluskan lubang secara presisi dengan reamer.',
+    examTipId: 'Saat menarik reamer keluar dari lubang, DILARANG memutar balik (逆回転禁止) karena akan merusak mata potong dan menggores lubang.',
+  },
+  '第三角法': {
+    meaningId: 'Proyeksi sudut ketiga (Standar gambar teknik JIS)',
+    factoryUsageId: 'Gambar teknik mesin JIS di Jepang pada prinsipnya menggunakan proyeksi sudut ketiga.',
+    examTipId: 'Pada proyeksi sudut ketiga: pandangan atas diletakkan di atas (平面図); pandangan kanan diletakkan di kanan (右側面図).',
+  },
+  '公差': {
+    meaningId: 'Toleransi ukuran (Tolerance)',
+    factoryUsageId: 'Periksa apakah dimensi produk berada dalam rentang toleransi yang diizinkan.',
+    examTipId: 'Toleransi = ukuran batas maksimum (最大許容寸法) − ukuran batas minimum (最小許容寸法).',
+  },
+  'はめあい': {
+    meaningId: 'Suaian (pasangan poros dan lubang)',
+    factoryUsageId: 'Ada 3 jenis suaian: suaian longgar (すきまばめ), suaian pas (中間ばめ), dan suaian sesak (しまりばめ).',
+    examTipId: 'Huruf KAPITAL menunjukkan lubang (misalnya H7), huruf kecil menunjukkan poros (misalnya g6).',
+  },
+  '表面粗さ': {
+    meaningId: 'Kekasaran permukaan (Surface roughness)',
+    factoryUsageId: 'Ra 1.6 memiliki permukaan yang lebih halus dibandingkan Ra 6.3.',
+    examTipId: 'Semakin KECIL nilai Ra, permukaan semakin HALUS.',
+  },
+  '幾何公差': {
+    meaningId: 'Toleransi geometris (GD&T)',
+    factoryUsageId: 'Kerataan, kebulatan, kesejajaran, dan ketegaklurusan termasuk toleransi geometris.',
+  },
+  '断面図': {
+    meaningId: 'Gambar potongan (Section view)',
+    factoryUsageId: 'Garis arsir (hatching 45°) digambar pada gambar potongan untuk memperjelas struktur bagian dalam.',
+  },
+  '危険予知トレーニング': {
+    meaningId: 'Latihan Prediksi Bahaya (KYT)',
+    factoryUsageId: 'Sebelum bekerja, tim melakukan KYT untuk mengidentifikasi potensi bahaya di tempat kerja.',
+    examTipId: '4 tahap KYT: 1R Pahami situasi → 2R Cari inti bahaya → 3R Tentukan tindakan penanggulangan → 4R Tetapkan target aksi.',
+  },
+  'ヒヤリハット': {
+    meaningId: 'Insiden nyaris celaka (Near-miss)',
+    factoryUsageId: 'Selalu laporkan kejadian Hiyari-Hatto untuk mencegah kecelakaan berat.',
+    examTipId: 'Hukum Heinrich (ハインリッヒの法則): 1 kecelakaan berat : 29 kecelakaan ringan : 300 Hiyari-Hatto.',
+  },
+  '5S活動': {
+    meaningId: 'Gerakan 5S (Ringkas - Rapi - Resik - Rawat - Rajin)',
+    factoryUsageId: '5S terdiri dari Seiri (整理), Seiton (整頓), Seisou (清掃), Seiketsu (清潔), dan Shitsuke (躾).',
+    examTipId: 'Sering tertukar antara 整理 (membuang barang tidak perlu) dan 整頓 (menata barang perlu di tempat tetap agar mudah diambil).',
+  },
+  '保護メガネ': {
+    meaningId: 'Kacamata pelindung keselamatan (Safety glasses)',
+    factoryUsageId: 'Wajib memakai kacamata pelindung saat pemotongan dan penggerindaan.',
+  },
+  '軍手': {
+    meaningId: 'Sarung tangan kain kerja',
+    factoryUsageId: 'Penggunaan sarung tangan kain dilarang pada mesin berputar seperti bubut dan bor.',
+    examTipId: 'SOAL WAJIB UJIAN: Mesin berputar (回転体) → DILARANG memakai 軍手 agar tangan tidak terlilit (巻き込まれ災害).',
+  },
+  '玉掛け': {
+    meaningId: 'Pemasangan sling / pengikatan beban crane',
+    factoryUsageId: 'Dilarang keras berdiri atau melintas di bawah beban yang sedang diangkat crane.',
+    examTipId: 'Pekerjaan 玉掛け untuk crane ≥ 1 ton wajib memiliki sertifikat keahlian (玉掛け技能講習).',
+  },
+  '指差呼称': {
+    meaningId: 'Tunjuk dan Sebut untuk konfirmasi keselamatan (Pointing and Calling)',
+    factoryUsageId: 'Sebelum menekan sakelar, tunjuk dan ucapkan dengan jelas "Listrik OFF, OKE!".',
+  },
+  '非常停止ボタン': {
+    meaningId: 'Tombol berhenti darurat (Emergency Stop)',
+    factoryUsageId: 'Jika merasakan kelainan pada mesin, segera tekan tombol berhenti darurat.',
+  },
+  '焼き入れ': {
+    meaningId: 'Pengerasan / Quenching baja',
+    factoryUsageId: 'Memanaskan baja hingga suhu tinggi lalu didinginkan cepat untuk meningkatkan kekerasan.',
+    examTipId: 'Setelah 焼き入れ (keras namun getas), biasanya dilanjutkan 焼き戻し (tempering) untuk menambah ketangguhan.',
+  },
+  '焼き戻し': {
+    meaningId: 'Tempering baja (mengurangi kegetasan, menambah ketangguhan)',
+    factoryUsageId: 'Tempering dilakukan setelah quenching untuk memberi ketangguhan (靭性) dan mengurangi tegangan sisa.',
+  },
+  '焼きなまし': {
+    meaningId: 'Annealing baja (melunakkan material agar mudah dikerjakan)',
+    factoryUsageId: 'Pendinginan lambat di dalam tungku (annealing) melunakkan material agar mudah dipotong.',
+  },
+  'ステンレス鋼': {
+    meaningId: 'Baja tahan karat / Stainless steel (contoh: SUS304)',
+    factoryUsageId: 'SUS304 tahan karat tetapi mudah mengalami pengerasan kerja sehingga termasuk material sulit potong.',
+  },
+  '炭素鋼': {
+    meaningId: 'Baja karbon (contoh: S45C)',
+    factoryUsageId: 'S45C adalah baja karbon konstruksi mesin dengan kadar karbon sekitar 0.45%.',
+    examTipId: 'Angka 45 pada S45C menunjukkan kadar karbon ~0.45%. Pada SS400, angka 400 adalah kuat tarik minimum 400 N/mm² (MPa).',
+  },
+  '不適合品': {
+    meaningId: 'Produk tidak sesuai standar / barang NG',
+    factoryUsageId: 'Pisahkan produk NG ke dalam kotak merah agar tidak tercampur dengan produk baik (良品).',
+    examTipId: 'Jangan memperbaiki sendiri atau menyembunyikan barang NG — wajib pisahkan (隔離), beri label, dan laporkan (報連相).',
+  },
+  'ポカヨケ': {
+    meaningId: 'Poka-Yoke (mekanisme pencegah kesalahan manusia)',
+    factoryUsageId: 'Jig yang dirancang agar benda kerja tidak dapat dipasang terbalik adalah contoh Poka-Yoke.',
+  },
+  '報連相': {
+    meaningId: 'Horenso: Lapor - Hubungi - Konsultasi (報告・連絡・相談)',
+    factoryUsageId: 'Saat terjadi kelainan, segera lakukan Horenso kepada atasan.',
+  },
+  '標準作業書': {
+    meaningId: 'Lembar Prosedur Kerja Standar (SOP)',
+    factoryUsageId: 'Selalu bekerja sesuai urutan prosedur dalam lembar kerja standar.',
+  },
+};
+
 // ============================================================================
 // 2. JIS DRAWING SYMBOLS DICTIONARY
 // ============================================================================
 const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   {
     symbol: '第三角法',
-    aliases: ['third angle', 'góc chiếu thứ 3', 'góc chiếu thứ ba', 'daisankakuhou', 'chiếu góc 3'],
+    aliases: ['third angle', 'góc chiếu thứ 3', 'góc chiếu thứ ba', 'daisankakuhou', 'chiếu góc 3', 'proyeksi sudut ketiga', 'sudut ketiga'],
     nameJa: '第三角法',
     reading: 'だいさんかくほう',
     nameVi: 'Phương pháp chiếu góc thứ ba',
@@ -543,7 +800,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: 'R',
-    aliases: ['r', 'bán kính', 'ban kinh', 'radius', 'bo góc'],
+    aliases: ['r', 'bán kính', 'ban kinh', 'radius', 'bo góc', 'jari-jari'],
     nameJa: '半径記号（アール）',
     reading: 'はんけいきごう',
     nameVi: 'Ký hiệu bán kính',
@@ -565,7 +822,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: 'M',
-    aliases: ['m', 'ren', 'metric', 'ねじ', 'thread', 'm8', 'm10'],
+    aliases: ['m', 'ren', 'metric', 'ulir', 'ねじ', 'thread', 'm8', 'm10'],
     nameJa: 'メートルねじ記号',
     reading: 'めーとるねじきごう',
     nameVi: 'Ký hiệu ren hệ mét (ISO Metric Thread)',
@@ -576,7 +833,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: 'Ra',
-    aliases: ['ra', 'rz', 'độ nhám', 'do nham', 'nhám', 'roughness', '表面粗さ'],
+    aliases: ['ra', 'rz', 'độ nhám', 'do nham', 'nhám', 'kekasaran', 'roughness', '表面粗さ'],
     nameJa: '算術平均粗さ（表面性状）',
     reading: 'さんじゅつへいきんあらさ',
     nameVi: 'Độ nhám trung bình số học Ra (µm)',
@@ -588,7 +845,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: '▽▽▽',
-    aliases: ['▽', '▽▽', '▽▽▽', 'tam giác', 'tam giac', 'sankaku', '仕上げ記号'],
+    aliases: ['▽', '▽▽', '▽▽▽', 'tam giác', 'tam giac', 'segitiga', 'sankaku', '仕上げ記号'],
     nameJa: '旧仕上げ記号（三角記号）',
     reading: 'きゅうしあげきごう',
     nameVi: 'Ký hiệu độ nhám cũ (hình tam giác)',
@@ -600,7 +857,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: 'H7/g6',
-    aliases: ['h7', 'g6', 'h7/g6', 'dung sai', 'lắp ghép', 'lap ghep', 'はめあい', 'fit', 'tolerance'],
+    aliases: ['h7', 'g6', 'h7/g6', 'dung sai', 'lắp ghép', 'lap ghep', 'toleransi', 'suaian', 'はめあい', 'fit', 'tolerance'],
     nameJa: 'はめあい公差（穴基準すきまばめ）',
     reading: 'はめあいこうさ',
     nameVi: 'Dung sai lắp ghép theo hệ thống lỗ (lắp lỏng)',
@@ -612,7 +869,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: '⊥',
-    aliases: ['⊥', 'vuông góc', 'vuong goc', 'perpendicularity', '直角度'],
+    aliases: ['⊥', 'vuông góc', 'vuong goc', 'tegak lurus', 'ketegaklurusan', 'perpendicularity', '直角度'],
     nameJa: '直角度',
     reading: 'ちょっかくど',
     nameVi: 'Độ vuông góc (Perpendicularity)',
@@ -623,7 +880,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: '//',
-    aliases: ['//', '∥', 'song song', 'parallelism', '平行度'],
+    aliases: ['//', '∥', 'song song', 'sejajar', 'kesejajaran', 'parallelism', '平行度'],
     nameJa: '平行度',
     reading: 'へいこうど',
     nameVi: 'Độ song song (Parallelism)',
@@ -634,7 +891,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: '◎',
-    aliases: ['◎', 'đồng tâm', 'dong tam', 'concentricity', '同軸度', '同心度'],
+    aliases: ['◎', 'đồng tâm', 'dong tam', 'konsentris', 'kesumbuan', 'concentricity', '同軸度', '同心度'],
     nameJa: '同心度・同軸度',
     reading: 'どうしんど・どうじくど',
     nameVi: 'Độ đồng tâm / Độ đồng trục',
@@ -645,7 +902,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: '◯',
-    aliases: ['◯', '○', 'độ tròn', 'do tron', 'roundness', 'circularity', '真円度'],
+    aliases: ['◯', '○', 'độ tròn', 'do tron', 'kebulatan', 'roundness', 'circularity', '真円度'],
     nameJa: '真円度',
     reading: 'しんえんど',
     nameVi: 'Độ tròn (Circularity / Roundness)',
@@ -656,7 +913,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: '⏥',
-    aliases: ['⏥', 'độ phẳng', 'do phang', 'flatness', '平面度'],
+    aliases: ['⏥', 'độ phẳng', 'do phang', 'kerataan', 'flatness', '平面度'],
     nameJa: '平面度',
     reading: 'へいめんど',
     nameVi: 'Độ phẳng (Flatness)',
@@ -667,7 +924,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: '↗',
-    aliases: ['↗', 'độ đảo', 'do dao', 'runout', '振れ', '円周振れ'],
+    aliases: ['↗', 'độ đảo', 'do dao', 'runout', 'keolengan', '振れ', '円周振れ'],
     nameJa: '円周振れ',
     reading: 'えんしゅうぶれ',
     nameVi: 'Độ đảo hướng kính / độ đảo tròn (Circular Runout)',
@@ -678,7 +935,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: '□',
-    aliases: ['□', 'hình vuông', 'hinh vuong', 'square', '正方形'],
+    aliases: ['□', 'hình vuông', 'hinh vuong', 'persegi', 'square', '正方形'],
     nameJa: '正方形の辺記号',
     reading: 'せいほうけいのへんきごう',
     nameVi: 'Ký hiệu cạnh hình vuông',
@@ -689,7 +946,7 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
   {
     symbol: 't',
-    aliases: ['t', 'độ dày', 'do day', 'thickness', '板厚'],
+    aliases: ['t', 'độ dày', 'do day', 'ketebalan', 'thickness', '板厚'],
     nameJa: '板厚記号（ティー）',
     reading: 'いたあつきごう',
     nameVi: 'Ký hiệu độ dày tấm (Thickness)',
@@ -700,13 +957,136 @@ const DRAWING_SYMBOLS: DrawingSymbolEntry[] = [
   },
 ];
 
+// Complete Indonesian translations for ALL 16 drawing symbols (0 Vietnamese fallback)
+const DRAWING_SYMBOLS_ID: Record<
+  string,
+  { nameId: string; categoryId: string; meaningId: string; exampleId: string; examTipId: string }
+> = {
+  '第三角法': {
+    nameId: 'Proyeksi Sudut Ketiga (Third-Angle Projection)',
+    categoryId: 'Metode Proyeksi (投影法)',
+    meaningId:
+      'Standar gambar teknik mesin JIS di Jepang. Pandangan ditempatkan sesuai sisi arah pengamatan: dilihat dari atas digambar di atas (平面図), dilihat dari kanan digambar di kanan (右側面図).',
+    exampleId: 'Simbol standar: kerucut terpancung di kiri, dua lingkaran konsentris di kanan.',
+    examTipId: 'Ingat prinsip: "Lihat dari sisi mana, tempatkan di sisi itu." Berbeda dengan proyeksi sudut pertama (第一角法 - Eropa).',
+  },
+  'Ø (φ)': {
+    nameId: 'Simbol Diameter',
+    categoryId: 'Dimensi Geometris (寸法記号)',
+    meaningId: 'Menunjukkan diameter permukaan silinder atau lubang lingkaran, ditulis di depan angka ukuran.',
+    exampleId: 'Ø20 = Diameter 20 mm; 4-Ø8 = 4 lubang berdiameter 8 mm.',
+    examTipId: 'SØ (atau SR) menunjukkan diameter (atau jari-jari) bentuk bola (球の直径・半径).',
+  },
+  R: {
+    nameId: 'Simbol Jari-jari (Radius)',
+    categoryId: 'Dimensi Geometris (寸法記号)',
+    meaningId: 'Menunjukkan jari-jari busur lingkaran atau sudut lengkung (fillet), ditulis di depan angka nilai.',
+    exampleId: 'R5 = Radius lengkung 5 mm; CR5 = Radius yang dikontrol ketat.',
+    examTipId: 'Untuk lingkaran penuh gunakan Ø; R hanya digunakan untuk busur tidak penuh atau sudut fillet.',
+  },
+  C: {
+    nameId: 'Simbol Chamfer 45° (面取り)',
+    categoryId: 'Pemesinan Tepi (面取り)',
+    meaningId: 'Menunjukkan pemotongan sudut miring (chamfer) 45° dengan lebar sisi sesuai angka di belakangnya.',
+    exampleId: 'C2 = Chamfer 2 mm × 45°. Jika sudut bukan 45°, wajib ditulis jelas misalnya 2×30°.',
+    examTipId: 'Simbol C HANYA dipakai untuk sudut 45°. Jangan gunakan C untuk sudut 30° atau 60°.',
+  },
+  M: {
+    nameId: 'Simbol Ulir Metrik ISO (ISO Metric Thread)',
+    categoryId: 'Ulir (ねじ)',
+    meaningId: 'Menunjukkan ulir metrik dengan diameter nominal. Jika ulir halus (細目ねじ), ditambahkan × pitch.',
+    exampleId: 'M10 = Ulir metrik Ø10 mm ulir kasar (P=1.5); M10×1.25 = Ulir halus P=1.25 mm.',
+    examTipId: 'Lubang bor awal (下穴径) sebelum tap ≈ Diameter nominal − Pitch (contoh: M8×1.25 → bor Ø6.8 mm).',
+  },
+  Ra: {
+    nameId: 'Kekasaran Permukaan Rata-rata Aritmetika Ra (µm)',
+    categoryId: 'Kekasaran Permukaan (表面粗さ)',
+    meaningId:
+      'Indeks standar JIS untuk tingkat kekasaran permukaan dalam mikrometer (µm). Semakin kecil nilai Ra, permukaan semakin halus dan menuntut proses finishing lebih tinggi.',
+    exampleId: 'Ra 12.5 (pemotongan kasar), Ra 3.2 (sedang), Ra 1.6 (halus), Ra 0.4 (gerinda halus).',
+    examTipId: 'Jebakan ujian: Ra 1.6 LEBIH HALUS daripada Ra 6.3. Lingkaran kecil di dalam tanda akar (○) berarti DILARANG dipotong (除去加工しない).',
+  },
+  '▽▽▽': {
+    nameId: 'Simbol Kekasaran JIS Lama (Tanda Segitiga)',
+    categoryId: 'Kekasaran Permukaan (旧JIS)',
+    meaningId:
+      'Simbol JIS lama yang masih ditemui di gambar pabrik Jepang: ▽ (kasar ~Ra 25), ▽▽ (semi-halus ~Ra 6.3), ▽▽▽ (halus ~Ra 1.6), ▽▽▽▽ (sangat halus ~Ra 0.2).',
+    exampleId: 'Semakin banyak tanda ▽ = permukaan semakin halus.',
+    examTipId: 'Konversi favorit ujian Tokutei: ▽▽ ≈ Ra 6.3 dan ▽▽▽ ≈ Ra 1.6.',
+  },
+  'H7/g6': {
+    nameId: 'Toleransi Suaian Basis Lubang (Suaian Longgar)',
+    categoryId: 'Toleransi & Suaian (公差・はめあい)',
+    meaningId:
+      'Huruf KAPITAL (H7) menunjukkan toleransi LUBANG (穴), huruf kecil (g6) menunjukkan toleransi POROS (軸). Angka 7 & 6 adalah kelas presisi IT (semakin kecil semakin presisi). H7/g6 menghasilkan suaian longgar presisi (すきまばめ).',
+    exampleId: 'Ø20 H7/g6: Lubang 20 (+0.021 / 0), Poros 20 (−0.007 / −0.020) → selalu ada celah kecil agar meluncur halus.',
+    examTipId: 'Tips cepat: KAPITAL = Lubang (H7), huruf kecil = Poros (g6). Kelas IT6 lebih presisi daripada IT7.',
+  },
+  '⊥': {
+    nameId: 'Ketegaklurusan (Perpendicularity)',
+    categoryId: 'Toleransi Geometris — Orientasi (姿勢公差)',
+    meaningId: 'Menentukan batas penyimpangan sudut 90° suatu bidang atau sumbu terhadap acuan Datum A.',
+    exampleId: '[ ⊥ | 0.02 | A ] = Bidang ini harus tegak lurus terhadap Datum A dalam batas 0.02 mm.',
+    examTipId: 'Ketegaklurusan WAJIB memiliki bidang acuan Datum (データム seperti A, B).',
+  },
+  '//': {
+    nameId: 'Kesejajaran (Parallelism)',
+    categoryId: 'Toleransi Geometris — Orientasi (姿勢公差)',
+    meaningId: 'Menentukan batas penyimpangan kesejajaran bidang atau sumbu terhadap acuan Datum.',
+    exampleId: '[ // | 0.05 | A ] = Permukaan harus berada di antara dua bidang sejajar Datum A berjarak 0.05 mm.',
+    examTipId: 'Selalu disertai Datum; umumnya diukur dengan dial gauge (ダイヤルゲージ) di atas meja rata.',
+  },
+  '◎': {
+    nameId: 'Konsentrisitas / Kesumbuan (Concentricity)',
+    categoryId: 'Toleransi Geometris — Posisi (位置公差)',
+    meaningId: 'Menentukan batas penyimpangan pusat lingkaran atau sumbu terhadap sumbu acuan Datum.',
+    exampleId: '[ ◎ | Ø0.03 | A ] = Poros bertingkat harus sesumbu dengan Datum A dalam silinder berdiameter 0.03 mm.',
+    examTipId: 'Selalu memerlukan Datum. Bedakan dengan runout lingkaran (↗ 円周振れ) yang lebih mudah diukur saat poros diputar.',
+  },
+  '◯': {
+    nameId: 'Kebulatan (Circularity / Roundness)',
+    categoryId: 'Toleransi Geometris — Bentuk (形状公差)',
+    meaningId: 'Menentukan batas penyimpangan penampang lingkaran terhadap lingkaran geometris ideal.',
+    exampleId: '[ ◯ | 0.01 ] = Penampang lingkaran harus berada di antara 2 lingkaran konsentris berjarak 0.01 mm.',
+    examTipId: 'Kebulatan (◯) dan Kerataan (⏥) adalah toleransi BENTUK sehingga TIDAK memerlukan Datum.',
+  },
+  '⏥': {
+    nameId: 'Kerataan (Flatness)',
+    categoryId: 'Toleransi Geometris — Bentuk (形状公差)',
+    meaningId: 'Menentukan batas maksimum ketidakrataan permukaan datar terhadap bidang datar ideal.',
+    exampleId: '[ ⏥ | 0.02 ] = Seluruh permukaan berada di antara 2 bidang sejajar berjarak 0.02 mm.',
+    examTipId: 'Tidak memerlukan Datum karena hanya menilai bentuk permukaan itu sendiri.',
+  },
+  '↗': {
+    nameId: 'Runout Lingkaran / Keolengan (Circular Runout)',
+    categoryId: 'Toleransi Geometris — Runout (振れ公差)',
+    meaningId: 'Simpangan maksimum jarum dial gauge saat benda kerja diputar 1 putaran penuh mengelilingi sumbu Datum.',
+    exampleId: '[ ↗ | 0.03 | A ] = Saat diputar mengelilingi sumbu A, jarum dial gauge menyimpang maksimal 0.03 mm.',
+    examTipId: '1 panah (↗) adalah runout lingkaran (円周振れ); 2 panah (↗↗) adalah runout total (全振れ).',
+  },
+  '□': {
+    nameId: 'Simbol Sisi Persegi (Square)',
+    categoryId: 'Dimensi Geometris (寸法記号)',
+    meaningId: 'Menunjukkan penampang berbentuk persegi dengan panjang setiap sisi sesuai angka di belakangnya.',
+    exampleId: '□20 = Penampang persegi 20 mm × 20 mm.',
+    examTipId: 'Menghemat satu pandangan gambar saat menggambarkan batang atau ujung poros persegi.',
+  },
+  t: {
+    nameId: 'Simbol Ketebalan Pelat (Thickness)',
+    categoryId: 'Dimensi Geometris (寸法記号)',
+    meaningId: 'Menunjukkan ketebalan komponen berbentuk pelat datar.',
+    exampleId: 't=3.2 atau t3.2 = Pelat logam setebal 3.2 mm.',
+    examTipId: 'Biasanya ditulis di samping pandangan utama agar tidak perlu menggambar pandangan samping tambahan.',
+  },
+};
+
 // ============================================================================
 // 3. WORKSHOP SAFETY RULES DATABASE
 // ============================================================================
 const SAFETY_RULES: SafetyRuleEntry[] = [
   {
     id: 'gloves-rotating',
-    keywords: ['găng tay', 'gang tay', 'máy tiện', 'may tien', 'máy khoan', 'may khoan', 'quay', 'cuốn', '手袋', '軍手', '旋盤', 'ボール盤', '回転'],
+    keywords: ['găng tay', 'gang tay', 'máy tiện', 'may tien', 'máy khoan', 'may khoan', 'quay', 'cuốn', 'sarung tangan', 'mesin bubut', 'mesin bor', 'mesin frais', 'terlilit', '手袋', '軍手', '旋盤', 'ボール盤', '回転'],
     titleJa: '回転機械での手袋（軍手）使用禁止',
     reading: 'かいてんきかいでのてぶくろ（ぐんて）しようきんし',
     titleVi: 'Quy tắc CẤM đeo găng tay vải khi vận hành máy quay (máy tiện, máy khoan, máy phay)',
@@ -728,7 +1108,7 @@ const SAFETY_RULES: SafetyRuleEntry[] = [
   },
   {
     id: 'chip-removal',
-    keywords: ['phoi', 'mạt', 'mạt sắt', 'thổi khí', 'khí nén', '切りくず', 'エアブロー', 'ブラシ'],
+    keywords: ['phoi', 'mạt', 'mạt sắt', 'thổi khí', 'khí nén', 'geram', 'tatal', 'air blow', '切りくず', 'エアブロー', 'ブラシ'],
     titleJa: '切りくず除去の安全ルール',
     reading: 'きりくずじょきょのあんぜんるーる',
     titleVi: 'Quy tắc an toàn khi dọn phoi cắt (切りくず)',
@@ -750,7 +1130,7 @@ const SAFETY_RULES: SafetyRuleEntry[] = [
   },
   {
     id: 'eye-protection',
-    keywords: ['kính', 'mắt', 'bảo hộ', '保護メガネ', 'めがね', 'bụi', 'mài', 'grinding', '研削'],
+    keywords: ['kính', 'mắt', 'bảo hộ', 'kacamata', 'pelindung', 'gerinda', '保護メガネ', 'めがね', 'bụi', 'mài', 'grinding', '研削'],
     titleJa: '保護メガネの着用と研削盤の安全',
     reading: 'ほごめがねのちゃくようとけんさくばんのあんぜん',
     titleVi: 'Quy tắc đeo kính bảo hộ & an toàn máy mài',
@@ -772,7 +1152,7 @@ const SAFETY_RULES: SafetyRuleEntry[] = [
   },
   {
     id: 'loto',
-    keywords: ['loto', 'lockout', 'bảo trì', 'sửa chữa', 'ngắt điện', 'khóa nguồn', 'ロックアウト', '電源', '点検', '清掃'],
+    keywords: ['loto', 'lockout', 'bảo trì', 'sửa chữa', 'ngắt điện', 'khóa nguồn', 'perawatan', 'gembok', 'matikan listrik', 'ロックアウト', '電源', '点検', '清掃'],
     titleJa: '点検・清掃時の電源遮断とロックアウト（LOTO）',
     reading: 'てんけん・せいそうじのでんげんしゃだんとろっくあうと',
     titleVi: 'Quy tắc Ngắt nguồn & Khóa thẻ an toàn (LOTO) khi kiểm tra/bảo trì máy',
@@ -794,7 +1174,7 @@ const SAFETY_RULES: SafetyRuleEntry[] = [
   },
   {
     id: 'crane-slinging',
-    keywords: ['cầu trục', 'cẩu', 'móc cáp', 'treo', 'nâng hạ', '玉掛け', 'クレーン', '吊り荷'],
+    keywords: ['cầu trục', 'cẩu', 'móc cáp', 'treo', 'nâng hạ', 'crane', 'derek', 'sling', '玉掛け', 'クレーン', '吊り荷'],
     titleJa: 'クレーン・玉掛け作業の安全ルール',
     reading: 'くれーん・たまかけさぎょうのあんぜんるーる',
     titleVi: 'Quy tắc an toàn Cầu trục & Móc cáp (玉掛け)',
@@ -816,7 +1196,7 @@ const SAFETY_RULES: SafetyRuleEntry[] = [
   },
   {
     id: '5s-kyt',
-    keywords: ['5s', 'kyt', 'sắp xếp', 'sàng lọc', 'an toàn', 'hiyari', '整理', '整頓', '清掃', '清潔', '躾', '安全'],
+    keywords: ['5s', 'kyt', 'sắp xếp', 'sàng lọc', 'an toàn', 'hiyari', 'keselamatan', 'k3', '整理', '整頓', '清掃', '清潔', '躾', '安全'],
     titleJa: '5S活動とKYT（危険予知トレーニング）の基本',
     reading: 'ごえすかつどうとけいわいてぃーのきほん',
     titleVi: 'Quy tắc nền tảng 5S & Dự đoán nguy hiểm KYT trong xưởng cơ khí',
@@ -838,6 +1218,122 @@ const SAFETY_RULES: SafetyRuleEntry[] = [
     examTrap: 'Rất hay hỏi định nghĩa 整理 vs 整頓: 整理 = bỏ đồ không cần; 整頓 = sắp đồ cần gọn gàng đúng chỗ dễ tìm.',
   },
 ];
+
+// Complete Indonesian translations for ALL 6 safety rules
+const SAFETY_RULES_ID: Record<
+  string,
+  {
+    titleId: string;
+    ruleId: string;
+    doList: string[];
+    dontList: string[];
+    examTrapId: string;
+  }
+> = {
+  'gloves-rotating': {
+    titleId: 'Larangan Keras Memakai Sarung Tangan Kain pada Mesin Berputar (Bubut, Bor, Frais)',
+    ruleId:
+      'DILARANG KERAS memakai sarung tangan kain (軍手) saat mengoperasikan mesin bubut (旋盤), mesin bor (ボール盤), atau mesin frais (フライス盤) untuk mencegah kecelakaan terlilit poros berputar (巻き込まれ災害).',
+    doList: [
+      'Lepas sarung tangan kain, jam tangan, dan cincin; kancingkan ujung lengan baju sebelum menyalakan mesin.',
+      'Jepit benda kerja dengan kuat menggunakan ragum (バイス) atau chuck (チャック).',
+      'Sarung tangan anti-sayat hanya boleh dipakai saat memindahkan benda tajam ketika mesin BENAR-BENAR BERHENTI.',
+    ],
+    dontList: [
+      'Jangan pernah mendekatkan sarung tangan kain (軍手) ke chuck, mata bor, atau spindel yang sedang berputar.',
+      'Jangan menahan benda kerja kecil dengan tangan kosong saat mengebor.',
+      'Jangan memakai pakaian kerja longgar atau membiarkan rambut panjang terurai.',
+    ],
+    examTrapId:
+      'Jebakan ujian Tokutei: "Memakai sarung tangan kain saat mengebor agar tidak terkena geram panas → Benar atau Salah?" Jawabannya: SALAH (×), sarung tangan kain dilarang keras pada mesin berputar!',
+  },
+  'chip-removal': {
+    titleId: 'Aturan Keselamatan Pembersihan Geram / Tatal (切りくず)',
+    ruleId:
+      'Selalu HENTIKAN MESIN sepenuhnya sebelum membersihkan geram memakai sikat (ブラシ) atau pengait (フック). Dilarang menarik geram dengan tangan kosong dan dilarang meniup sembarangan dengan pistol angin (エアブロー).',
+    doList: [
+      'Pastikan spindel berhenti total sebelum membersihkan geram.',
+      'Gunakan sikat geram, pengait khusus, atau penyedot geram.',
+      'Pakai kacamata pelindung (保護メガネ) selama proses pemotongan dan pembersihan.',
+    ],
+    dontList: [
+      'Jangan menarik geram panjang dengan tangan kosong (sangat tajam dan panas).',
+      'Jangan membersihkan geram saat mesin masih menyala.',
+      'Jangan meniup debu/geram di baju dengan pistol udara (air blow).',
+    ],
+    examTrapId:
+      'Soal sering keluar: Bolehkah membersihkan debu di pakaian kerja memakai pistol udara (エアブロー)? Jawabannya: DILARANG (NG), berisiko melukai mata/telinga atau menyebabkan emboli udara.',
+  },
+  'eye-protection': {
+    titleId: 'Aturan Kacamata Pelindung & Keselamatan Mesin Gerinda',
+    ruleId:
+      'Wajib memakai kacamata pelindung (保護メガネ) saat memotong atau menggerinda. Untuk mesin gerinda, periksa keretakan batu, jaga celah rest ≤ 3 mm, dan lakukan uji jalan tanpa beban.',
+    doList: [
+      'Pakai kacamata pelindung rapat (保護メガネ) meskipun sudah memakai kacamata minus.',
+      'Uji jalan mesin gerinda ≥ 1 menit setiap hari (≥ 3 menit setelah mengganti batu gerinda baru).',
+      'Berdiri agak menyamping saat menyalakan mesin gerinda.',
+    ],
+    dontList: [
+      'Jangan menggerinda menggunakan sisi samping (側面) batu gerinda datar standar.',
+      'Jangan berdiri tepat di depan garis putaran batu saat baru dinyalakan.',
+      'Jangan memakai batu gerinda kedaluwarsa atau yang berbunyi retak saat diketuk.',
+    ],
+    examTrapId:
+      'Hafalkan 2 angka wajib mesin gerinda (研削盤): Uji jalan awal shift ≥ 1 menit; setelah ganti batu baru ≥ 3 menit.',
+  },
+  loto: {
+    titleId: 'Aturan Pemutusan Daya & Lockout-Tagout (LOTO) saat Perawatan',
+    ruleId:
+      'Saat memeriksa, memperbaiki, atau membersihkan bagian dalam mesin, WAJIB matikan sumber listrik utama (主電源OFF), pasang gembok pribadi (Lockout), dan gantung tanda "Sedang Perawatan" (Tagout).',
+    doList: [
+      'Matikan sakelar utama dan pastikan semua energi (listrik, hidrolik, pneumatik) sudah nol.',
+      'Pasang gembok pribadi dan label peringatan 作業中・電源投入禁止.',
+      'Uji tombol start (Zero-energy check) untuk memastikan mesin benar-benar tidak dapat menyala.',
+    ],
+    dontList: [
+      'Jangan hanya menekan tombol berhenti sementara lalu memasukkan tangan ke area berbahaya.',
+      'Jangan meminta rekan kerja menjaga sakelar sebagai pengganti kunci LOTO.',
+      'Jangan melepas gembok LOTO milik rekan kerja lain.',
+    ],
+    examTrapId:
+      'Menekan tombol emergency stop (非常停止) saja tidak cukup untuk perawatan dalam — wajib memutus daya utama (主電源遮断) dan memasang kunci/label.',
+  },
+  'crane-slinging': {
+    titleId: 'Aturan Keselamatan Crane & Pemasangan Sling (玉掛け)',
+    ruleId:
+      'Dilarang keras berdiri atau melintas di bawah beban gantung (吊り荷の下立入禁止). Lakukan angkat uji 10–30 cm (地切り - Jigiri) untuk memeriksa keseimbangan dan rem sebelum memindahkan beban.',
+    doList: [
+      'Hanya pekerja bersertifikat (玉掛け技能講習) yang boleh memasang sling crane ≥ 1 ton.',
+      'Periksa kondisi tali baja (wire rope) dari serabut putus atau karat sebelum digunakan.',
+      'Jaga sudut bukaan sling idealnya ≤ 60° agar tegangan tali tidak berlebih.',
+    ],
+    dontList: [
+      'Dilarang melintas atau meletakkan tangan/kaki di bawah beban yang terangkat.',
+      'Dilarang menarik beban miring (斜め引き) atau melebihi kapasitas beban (定格荷重).',
+      'Dilarang menopang bagian bawah beban dengan tangan kosong saat diangkat.',
+    ],
+    examTrapId:
+      'Semakin besar sudut bukaan 2 cabang sling (つり角度), semakin besar gaya tarik pada tali — standar aman adalah ≤ 60°.',
+  },
+  '5s-kyt': {
+    titleId: 'Dasar Gerakan 5S & Latihan Prediksi Bahaya KYT di Pabrik Mekanik',
+    ruleId:
+      'Terapkan 5S (整理・整頓・清掃・清潔・躾) untuk mencegah terpeleset dan kesalahan kerja, serta lakukan KYT dan Tunjuk-Sebut (指差呼称) sebelum mengoperasikan mesin.',
+    doList: [
+      '整理 (Seiri / Ringkas): Pisahkan barang perlu dan tidak perlu, singkirkan yang tidak perlu.',
+      '整頓 (Seiton / Rapi): Letakkan barang perlu di tempat tetap (定位置・定品・定量) agar mudah diambil siapa saja.',
+      '清掃 (Seisou / Resik): Segera bersihkan geram dan tumpahan oli di lantai agar tidak licin.',
+      '清潔 (Seiketsu / Rawat) & 躾 (Shitsuke / Rajin): Pertahankan 3S pertama menjadi kebiasaan disiplin.',
+    ],
+    dontList: [
+      'Jangan meletakkan kabel, selang udara, atau alat di jalur pejalan kaki (通路).',
+      'Jangan membiarkan tumpahan oli di lantai pabrik.',
+      'Jangan menyembunyikan insiden nyaris celaka (ヒヤリハット).',
+    ],
+    examTrapId:
+      'Sering keluar di ujian: 整理 = membuang barang tidak perlu; 整頓 = menata barang perlu di tempat tetap agar mudah dicari.',
+  },
+};
 
 // ============================================================================
 // 4. PRACTICE QUESTION BANK (12 Authentic Questions across all 6 topics)
@@ -1037,8 +1533,132 @@ const PRACTICE_QUESTIONS: PracticeQuestionEntry[] = [
   },
 ];
 
+// Complete Indonesian translations for ALL 12 practice questions
+const PRACTICE_QUESTIONS_ID: Record<
+  string,
+  { questionId: string; optionsId: string[]; explanationId: string }
+> = {
+  'pq-safety-1': {
+    questionId: 'Saat mengebor lubang pada logam menggunakan mesin bor duduk (ボール盤), pakaian dan APD manakah yang paling tepat?',
+    optionsId: [
+      'Memakai sarung tangan kain dan menahan benda kerja dengan tangan',
+      'Melepas sarung tangan kain, memakai kacamata pelindung, dan menjepit benda kerja dengan ragum',
+      'Melepas kacamata pelindung dan bekerja dengan lengan baju longgar',
+      'Memakai dua lapis sarung tangan karet saat bekerja',
+    ],
+    explanationId:
+      'Mesin bor duduk (ボール盤) memiliki mata bor berputar cepat: DILARANG memakai sarung tangan kain (risiko terlilit), WAJIB memakai kacamata pelindung dari serpihan geram, dan WAJIB menjepit benda kerja dengan ragum (バイス).',
+  },
+  'pq-safety-2': {
+    questionId: 'Menurut peraturan K3 Jepang, berapa lama waktu uji jalan tanpa beban mesin gerinda tepat setelah mengganti batu gerinda baru?',
+    optionsId: ['Minimal 10 detik', 'Minimal 30 detik', 'Minimal 1 menit', 'Minimal 3 menit'],
+    explanationId:
+      'Aturan keselamatan mesin gerinda: uji jalan harian awal shift minimal 1 menit (1分以上); segera setelah mengganti batu baru (砥石交換後) wajib uji jalan minimal 3 menit (3分以上) sambil berdiri menyamping.',
+  },
+  'pq-drawing-1': {
+    questionId: 'Pada proyeksi sudut ketiga standar gambar teknik JIS (第三角法), pandangan apakah yang diletakkan di ATAS pandangan depan (正面図)?',
+    optionsId: [
+      'Pandangan atas (平面図)',
+      'Pandangan bawah (下面図)',
+      'Pandangan samping kanan (右側面図)',
+      'Pandangan belakang (背面図)',
+    ],
+    explanationId:
+      'Dalam proyeksi sudut ketiga (第三角法), pandangan diletakkan sesuai sisi pengamatan: dilihat dari atas → pandangan atas (平面図) diletakkan tepat di atas pandangan depan (正面図).',
+  },
+  'pq-drawing-2': {
+    questionId: 'Jika pada gambar teknik tertulis "Ø30 H7/g6", manakah penjelasan yang BENAR?',
+    optionsId: [
+      'H7 adalah toleransi poros, g6 adalah toleransi lubang',
+      'H7 adalah toleransi lubang, g6 adalah toleransi poros, membentuk suaian longgar',
+      'H7 dan g6 keduanya menunjukkan kekasaran permukaan',
+      'Kelas 7 lebih sempit dan lebih presisi daripada kelas 6',
+    ],
+    explanationId:
+      'Huruf KAPITAL (H7) selalu menunjukkan LUBANG (穴), huruf kecil (g6) selalu menunjukkan POROS (軸). H7/g6 adalah suaian longgar (すきまばめ). Selain itu, IT6 lebih presisi daripada IT7.',
+  },
+  'pq-measuring-1': {
+    questionId: 'Saat mengukur dengan mikrometer luar (ketelitian 0.01 mm), bagian manakah yang diputar untuk menjaga tekanan pengukuran tetap konstan?',
+    optionsId: [
+      'Spindle (スピンドル)',
+      'Anvil (アンビル)',
+      'Ratchet stop (ラチェットストップ)',
+      'Clamp / pengunci (クランプ)',
+    ],
+    explanationId:
+      'Ratchet stop (ラチェットストップ) berbunyi klik (2–3 kali) untuk menjaga gaya tekan pengukuran selalu stabil, mencegah kesalahan ukur atau kerusakan mikrometer.',
+  },
+  'pq-measuring-2': {
+    questionId: 'Jika thimble (selubung putar) mikrometer luar standar diputar tepat 1 putaran penuh, berapa mm pergeseran spindle-nya?',
+    optionsId: ['0.01 mm', '0.1 mm', '0.5 mm', '1.0 mm'],
+    explanationId:
+      'Pitch ulir poros mikrometer standar adalah 0.5 mm, sehingga 1 putaran penuh bergeser 0.5 mm. Karena thimble dibagi 50 skala, 1 garis skala = 0.5 / 50 = 0.01 mm.',
+  },
+  'pq-machining-1': {
+    questionId: 'Saat membubut batang silinder berdiameter D = 50 mm dengan kecepatan potong V = 100 m/min, berapakah perkiraan putaran spindel N dalam rpm? (π ≈ 3.14)',
+    optionsId: ['Sekitar 318 rpm', 'Sekitar 637 rpm', 'Sekitar 1,274 rpm', 'Sekitar 1,570 rpm'],
+    explanationId:
+      'Gunakan rumus N = (1000 × V) / (π × D) = (1000 × 100) / (3.1416 × 50) = 100,000 / 157.08 ≈ 637 rpm.',
+  },
+  'pq-machining-2': {
+    questionId: 'Di antara fungsi berikut, manakah yang BUKAN termasuk 3 peran utama minyak potong / coolant (切削油)?',
+    optionsId: [
+      'Fungsi pendinginan (menurunkan panas potong)',
+      'Fungsi pelumasan (mengurangi gesekan)',
+      'Fungsi pembuangan geram (membilas geram potong)',
+      'Meningkatkan kekerasan benda kerja seperti proses quenching baja',
+    ],
+    explanationId:
+      '3 peran utama 切削油 adalah 冷却 (pendinginan), 潤滑 (pelumasan), dan 切りくず排出 (pembuangan geram). Minyak potong tidak bertujuan mengeraskan material seperti perlakuan panas.',
+  },
+  'pq-materials-1': {
+    questionId: 'Kombinasi perlakuan panas manakah yang memanaskan baja lalu mendinginkan cepat untuk meningkatkan kekerasan, kemudian memanaskan ulang untuk menambah ketangguhan (靭性)?',
+    optionsId: [
+      'Quenching (焼き入れ) → Tempering (焼き戻し)',
+      'Annealing (焼きなまし) → Normalizing (焼きならし)',
+      'Tempering (焼き戻し) → Annealing (焼きなまし)',
+      'Carburizing (浸炭) → Annealing (焼きなまし)',
+    ],
+    explanationId:
+      'Quenching (焼き入れ) membuat baja keras tetapi getas; segera setelahnya dilakukan Tempering (焼き戻し) untuk mengurangi kegetasan dan menambah ketangguhan (靭性).',
+  },
+  'pq-materials-2': {
+    questionId: 'Apa arti angka "45" pada kode material baja JIS "S45C"?',
+    optionsId: [
+      'Kuat tarik minimum 450 MPa',
+      'Kadar karbon sekitar 0.45%',
+      'Kekerasan HRC 45',
+      'Kadar kromium 4.5%',
+    ],
+    explanationId:
+      'Pada kode baja karbon konstruksi mesin SxxC (contoh S45C), dua angka tengah menyatakan kadar karbon rata-rata × 100 (45 ≈ 0.45% C). Jangan tertukar dengan SS400 (400 = kuat tarik minimum N/mm²).',
+  },
+  'pq-qc-1': {
+    questionId: 'Saat menemukan produk tidak sesuai ukuran / produk NG (不適合品) di tengah proses pemesinan, tindakan benar pertama yang harus dilakukan adalah?',
+    optionsId: [
+      'Memasukkan ke kotak produk baik dan lanjut bekerja',
+      'Membuangnya diam-diam ke tempat sampah tanpa melapor',
+      'Menghentikan mesin, memisahkan produk NG ke kotak merah, dan segera melapor ke atasan',
+      'Menunggu waktu istirahat baru melapor',
+    ],
+    explanationId:
+      'Prinsip emas QC Jepang (止める・呼ぶ・待つ): Hentikan mesin agar tidak menghasilkan produk NG lagi, pisahkan (隔離) produk NG agar tidak tercampur produk baik (良品), dan segera lapor (報連相) ke atasan.',
+  },
+  'pq-qc-2': {
+    questionId: 'Disebut apakah mekanisme fisik atau desain alat untuk mencegah kesalahan akibat kelalaian manusia (Human Error)?',
+    optionsId: [
+      'Hiyari-Hatto (insiden nyaris celaka)',
+      'Poka-Yoke (mekanisme anti-salah)',
+      'Benchmark',
+      'Sampling (pengambilan sampel)',
+    ],
+    explanationId:
+      'Poka-Yoke (ポカヨケ) adalah mekanisme pencegah kesalahan manusia, misalnya pin pengarah pada jig agar benda kerja tidak mungkin dipasang terbalik.',
+  },
+};
+
 // ============================================================================
-// UTILITY: Accent-insensitive normalization for Vietnamese search
+// UTILITY: Accent-insensitive normalization for Vietnamese & Indonesian search
 // ============================================================================
 function normalizeText(str: string): string {
   return str
@@ -1049,11 +1669,99 @@ function normalizeText(str: string): string {
     .trim();
 }
 
+function toLocalizedTerm(term: MechanicalTermEntry, lang: AppLanguage): LocalizedMechanicalTerm {
+  if (lang === 'id') {
+    const idData = MECHANICAL_TERMS_ID[term.kanji];
+    return {
+      kanji: term.kanji,
+      reading: term.reading,
+      romaji: term.romaji,
+      meaning: idData?.meaningId ?? term.romaji,
+      category: term.category,
+      factoryUsageJa: term.factoryUsageJa,
+      factoryUsage: idData?.factoryUsageId ?? term.factoryUsageJa,
+      examTip: idData?.examTipId,
+    };
+  }
+  return {
+    kanji: term.kanji,
+    reading: term.reading,
+    romaji: term.romaji,
+    meaning: term.meaningVi,
+    category: term.category,
+    factoryUsageJa: term.factoryUsageJa,
+    factoryUsage: term.factoryUsageVi,
+    examTip: term.examTip,
+  };
+}
+
+function toLocalizedDrawing(
+  entry: DrawingSymbolEntry,
+  lang: AppLanguage
+): LocalizedDrawingSymbol {
+  if (lang === 'id') {
+    const idData = DRAWING_SYMBOLS_ID[entry.symbol];
+    return {
+      symbol: entry.symbol,
+      nameJa: entry.nameJa,
+      reading: entry.reading,
+      name: idData?.nameId ?? entry.nameJa,
+      category: idData?.categoryId ?? entry.nameJa,
+      meaning: idData?.meaningId ?? entry.nameJa,
+      example: idData?.exampleId ?? entry.symbol,
+      examTip: idData?.examTipId ?? '',
+    };
+  }
+  return {
+    symbol: entry.symbol,
+    nameJa: entry.nameJa,
+    reading: entry.reading,
+    name: entry.nameVi,
+    category: entry.category,
+    meaning: entry.meaningVi,
+    example: entry.example,
+    examTip: entry.examTip,
+  };
+}
+
+function toLocalizedSafety(rule: SafetyRuleEntry, lang: AppLanguage): LocalizedSafetyRule {
+  if (lang === 'id') {
+    const idData = SAFETY_RULES_ID[rule.id];
+    return {
+      id: rule.id,
+      titleJa: rule.titleJa,
+      reading: rule.reading,
+      title: idData?.titleId ?? rule.titleJa,
+      riskLevel: rule.riskLevel,
+      ruleJa: rule.ruleJa,
+      rule: idData?.ruleId ?? rule.ruleJa,
+      doList: idData?.doList ?? [],
+      dontList: idData?.dontList ?? [],
+      examTrap: idData?.examTrapId ?? '',
+    };
+  }
+  return {
+    id: rule.id,
+    titleJa: rule.titleJa,
+    reading: rule.reading,
+    title: rule.titleVi,
+    riskLevel: rule.riskLevel,
+    ruleJa: rule.ruleJa,
+    rule: rule.ruleVi,
+    doList: rule.doList,
+    dontList: rule.dontList,
+    examTrap: rule.examTrap,
+  };
+}
+
 // ============================================================================
-// TOOL HANDLERS
+// TOOL HANDLERS (100% Language-Aware for both 'vi' and 'id')
 // ============================================================================
 
-export function lookupMechanicalTerm(args: { query: string; limit?: number }) {
+export function lookupMechanicalTerm(
+  args: { query: string; limit?: number },
+  lang: AppLanguage = 'vi'
+) {
   const rawQuery = (args.query || '').trim();
   const limit = Math.min(Math.max(args.limit ?? 5, 1), 10);
 
@@ -1061,8 +1769,11 @@ export function lookupMechanicalTerm(args: { query: string; limit?: number }) {
     return {
       found: false,
       query: rawQuery,
-      matches: [],
-      message: 'Vui lòng nhập từ khóa tiếng Nhật (Kanji/Kana/Romaji) hoặc tiếng Việt cần tra.',
+      matches: [] as LocalizedMechanicalTerm[],
+      message:
+        lang === 'id'
+          ? 'Silakan masukkan kata kunci Bahasa Jepang (Kanji/Kana/Romaji) atau Bahasa Indonesia.'
+          : 'Vui lòng nhập từ khóa tiếng Nhật (Kanji/Kana/Romaji) hoặc tiếng Việt cần tra.',
     };
   }
 
@@ -1070,6 +1781,7 @@ export function lookupMechanicalTerm(args: { query: string; limit?: number }) {
   const tokens = normQuery.split(/[\s,、・/]+/).filter((t) => t.length >= 2);
 
   const scored = MECHANICAL_TERMS.map((term) => {
+    const idData = MECHANICAL_TERMS_ID[term.kanji];
     const fields = [
       term.kanji,
       term.reading,
@@ -1077,15 +1789,21 @@ export function lookupMechanicalTerm(args: { query: string; limit?: number }) {
       term.meaningVi,
       term.factoryUsageVi,
       term.factoryUsageJa,
+      idData?.meaningId ?? '',
+      idData?.factoryUsageId ?? '',
     ];
     const normFields = fields.map(normalizeText);
 
     let score = 0;
     if (normFields[0] === normQuery || normFields[1] === normQuery || normFields[2] === normQuery) {
       score += 100;
-    } else if (normFields[0].includes(normQuery) || normFields[1].includes(normQuery) || normFields[2].includes(normQuery)) {
+    } else if (
+      normFields[0].includes(normQuery) ||
+      normFields[1].includes(normQuery) ||
+      normFields[2].includes(normQuery)
+    ) {
       score += 70;
-    } else if (normFields[3].includes(normQuery)) {
+    } else if (normFields[3].includes(normQuery) || normFields[6].includes(normQuery)) {
       score += 60;
     } else if (normQuery.includes(normFields[0]) && normFields[0].length >= 2) {
       score += 65;
@@ -1103,7 +1821,7 @@ export function lookupMechanicalTerm(args: { query: string; limit?: number }) {
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map((item) => item.term);
+    .map((item) => toLocalizedTerm(item.term, lang));
 
   return {
     found: scored.length > 0,
@@ -1113,7 +1831,7 @@ export function lookupMechanicalTerm(args: { query: string; limit?: number }) {
   };
 }
 
-export function explainDrawingSymbol(args: { symbol: string }) {
+export function explainDrawingSymbol(args: { symbol: string }, lang: AppLanguage = 'vi') {
   const raw = (args.symbol || '').trim();
   const norm = normalizeText(raw);
 
@@ -1122,7 +1840,10 @@ export function explainDrawingSymbol(args: { symbol: string }) {
       found: false,
       symbol: raw,
       availableSymbols: DRAWING_SYMBOLS.map((s) => s.symbol),
-      message: 'Vui lòng cung cấp ký hiệu bản vẽ JIS (ví dụ: Ra, H7/g6, Ø, R, C, M, ⊥, //, ◎, ◯, 第三角法).',
+      message:
+        lang === 'id'
+          ? 'Silakan masukkan simbol gambar teknik JIS (contoh: Ra, H7/g6, Ø, R, C, M, ⊥, //, ◎, ◯, 第三角法).'
+          : 'Vui lòng cung cấp ký hiệu bản vẽ JIS (ví dụ: Ra, H7/g6, Ø, R, C, M, ⊥, //, ◎, ◯, 第三角法).',
     };
   }
 
@@ -1133,30 +1854,41 @@ export function explainDrawingSymbol(args: { symbol: string }) {
   );
 
   if (exact) {
-    return { found: true, symbol: raw, entry: exact };
+    return { found: true, symbol: raw, entry: toLocalizedDrawing(exact, lang) };
   }
 
-  const partial = DRAWING_SYMBOLS.filter(
-    (entry) =>
+  const partial = DRAWING_SYMBOLS.filter((entry) => {
+    const idName = DRAWING_SYMBOLS_ID[entry.symbol]?.nameId ?? '';
+    return (
       normalizeText(entry.symbol).includes(norm) ||
       norm.includes(normalizeText(entry.symbol)) ||
       entry.aliases.some((a) => {
         const na = normalizeText(a);
-        return (na.length >= 2 && (norm.includes(na) || na.includes(norm)));
+        return na.length >= 2 && (norm.includes(na) || na.includes(norm));
       }) ||
       normalizeText(entry.nameVi).includes(norm) ||
+      normalizeText(idName).includes(norm) ||
       normalizeText(entry.nameJa).includes(norm)
-  );
+    );
+  });
 
   if (partial.length > 0) {
-    return { found: true, symbol: raw, entry: partial[0], related: partial.slice(1, 3) };
+    return {
+      found: true,
+      symbol: raw,
+      entry: toLocalizedDrawing(partial[0], lang),
+      related: partial.slice(1, 3).map((e) => toLocalizedDrawing(e, lang)),
+    };
   }
 
   return {
     found: false,
     symbol: raw,
     availableSymbols: DRAWING_SYMBOLS.map((s) => s.symbol),
-    message: `Chưa tìm thấy ký hiệu "${raw}" trong danh mục JIS cơ bản.`,
+    message:
+      lang === 'id'
+        ? `Simbol "${raw}" belum ditemukan dalam daftar standar JIS dasar.`
+        : `Chưa tìm thấy ký hiệu "${raw}" trong danh mục JIS cơ bản.`,
   };
 }
 
@@ -1170,16 +1902,22 @@ export interface CalculateMachiningParamsArgs {
   z?: number; // Number of flutes/teeth
 }
 
-export function calculateMachiningParams(args: CalculateMachiningParamsArgs) {
+export function calculateMachiningParams(
+  args: CalculateMachiningParamsArgs,
+  lang: AppLanguage = 'vi'
+) {
   const { target, D, N, V, f, fz, z } = args;
   const PI = Math.PI;
+  const isId = lang === 'id';
 
   if (target === 'V') {
     if (!D || D <= 0 || !N || N <= 0) {
       return {
         ok: false,
         target,
-        error: 'Để tính tốc độ cắt V (m/min), cần cung cấp đường kính D > 0 (mm) và số vòng quay N > 0 (rpm).',
+        error: isId
+          ? 'Untuk menghitung kecepatan potong V (m/min), masukkan diameter D > 0 (mm) dan putaran N > 0 (rpm).'
+          : 'Để tính tốc độ cắt V (m/min), cần cung cấp đường kính D > 0 (mm) và số vòng quay N > 0 (rpm).',
         formula: 'V = (π × D × N) / 1000',
       };
     }
@@ -1189,17 +1927,26 @@ export function calculateMachiningParams(args: CalculateMachiningParamsArgs) {
       ok: true,
       target: 'V',
       nameJa: '切削速度 (せっさくそくど)',
-      nameVi: 'Tốc độ cắt',
+      name: isId ? 'Kecepatan potong' : 'Tốc độ cắt',
       result: rounded,
       unit: 'm/min',
       formula: 'V = (π × D × N) / 1000',
-      steps: [
-        `Công thức: V = (π × D × N) / 1000`,
-        `Thay số: V = (3.1416 × ${D} × ${N}) / 1000`,
-        `Tính toán: V = ${(PI * D * N).toFixed(2)} / 1000 = ${rounded} m/min`,
-      ],
-      noteVi:
-        rounded > 250
+      steps: isId
+        ? [
+            'Rumus: V = (π × D × N) / 1000',
+            `Substitusi: V = (3.1416 × ${D} × ${N}) / 1000`,
+            `Perhitungan: V = ${(PI * D * N).toFixed(2)} / 1000 = ${rounded} m/min`,
+          ]
+        : [
+            'Công thức: V = (π × D × N) / 1000',
+            `Thay số: V = (3.1416 × ${D} × ${N}) / 1000`,
+            `Tính toán: V = ${(PI * D * N).toFixed(2)} / 1000 = ${rounded} m/min`,
+          ],
+      note: isId
+        ? rounded > 250
+          ? 'Kecepatan potong cukup tinggi — cocok untuk pahat karbida (超硬) atau aluminium; periksa aliran coolant.'
+          : 'Kecepatan potong berada dalam rentang umum untuk pemesinan baja dengan pahat karbida atau HSS.'
+        : rounded > 250
           ? 'Tốc độ cắt khá cao — phù hợp dao hợp kim cứng (超硬) hoặc gia công nhôm; kiểm tra chế độ tưới nguội.'
           : 'Tốc độ cắt nằm trong dải phổ biến cho gia công thép bằng dao hợp kim cứng hoặc thép gió (HSS).',
     };
@@ -1210,7 +1957,9 @@ export function calculateMachiningParams(args: CalculateMachiningParamsArgs) {
       return {
         ok: false,
         target,
-        error: 'Để tính số vòng quay N (rpm), cần cung cấp tốc độ cắt V > 0 (m/min) và đường kính D > 0 (mm).',
+        error: isId
+          ? 'Untuk menghitung putaran spindel N (rpm), masukkan kecepatan potong V > 0 (m/min) dan diameter D > 0 (mm).'
+          : 'Để tính số vòng quay N (rpm), cần cung cấp tốc độ cắt V > 0 (m/min) và đường kính D > 0 (mm).',
         formula: 'N = (1000 × V) / (π × D)',
       };
     }
@@ -1220,17 +1969,25 @@ export function calculateMachiningParams(args: CalculateMachiningParamsArgs) {
       ok: true,
       target: 'N',
       nameJa: '主軸回転数 (しゅじくかいてんすう)',
-      nameVi: 'Số vòng quay trục chính',
+      name: isId ? 'Putaran spindel' : 'Số vòng quay trục chính',
       result: rounded,
       exactResult: Math.round(result * 100) / 100,
       unit: 'rpm (min⁻¹)',
       formula: 'N = (1000 × V) / (π × D)',
-      steps: [
-        `Công thức: N = (1000 × V) / (π × D)`,
-        `Thay số: N = (1000 × ${V}) / (3.1416 × ${D})`,
-        `Tính toán: N = ${1000 * V} / ${(PI * D).toFixed(2)} ≈ ${rounded} rpm`,
-      ],
-      noteVi: `Trên máy cơ, chọn cấp tốc độ gần nhất không vượt quá giới hạn an toàn của mâm cặp/dao cắt (khoảng ${rounded} min⁻¹).`,
+      steps: isId
+        ? [
+            'Rumus: N = (1000 × V) / (π × D)',
+            `Substitusi: N = (1000 × ${V}) / (3.1416 × ${D})`,
+            `Perhitungan: N = ${1000 * V} / ${(PI * D).toFixed(2)} ≈ ${rounded} rpm`,
+          ]
+        : [
+            'Công thức: N = (1000 × V) / (π × D)',
+            `Thay số: N = (1000 × ${V}) / (3.1416 × ${D})`,
+            `Tính toán: N = ${1000 * V} / ${(PI * D).toFixed(2)} ≈ ${rounded} rpm`,
+          ],
+      note: isId
+        ? `Pada mesin konvensional, pilih tingkat putaran terdekat yang tidak melampaui batas aman chuck/pahat (sekitar ${rounded} min⁻¹).`
+        : `Trên máy cơ, chọn cấp tốc độ gần nhất không vượt quá giới hạn an toàn của mâm cặp/dao cắt (khoảng ${rounded} min⁻¹).`,
     };
   }
 
@@ -1239,8 +1996,10 @@ export function calculateMachiningParams(args: CalculateMachiningParamsArgs) {
       return {
         ok: false,
         target,
-        error: 'Để tính tốc độ tiến dao Vf (mm/min), cần cung cấp số vòng quay N > 0 (rpm) và lượng chạy dao f (mm/rev) hoặc (fz & z).',
-        formula: 'Vf = f × N (hoặc Vf = fz × z × N)',
+        error: isId
+          ? 'Untuk menghitung kecepatan pemakanan Vf (mm/min), masukkan putaran N > 0 (rpm) dan pemakanan per putaran f (mm/rev) atau (fz & z).'
+          : 'Để tính tốc độ tiến dao Vf (mm/min), cần cung cấp số vòng quay N > 0 (rpm) và lượng chạy dao f (mm/rev) hoặc (fz & z).',
+        formula: isId ? 'Vf = f × N (atau Vf = fz × z × N)' : 'Vf = f × N (hoặc Vf = fz × z × N)',
       };
     }
     if (f && f > 0) {
@@ -1250,16 +2009,16 @@ export function calculateMachiningParams(args: CalculateMachiningParamsArgs) {
         ok: true,
         target: 'Vf',
         nameJa: '送り速度 (おくりそくど)',
-        nameVi: 'Tốc độ tiến dao',
+        name: isId ? 'Kecepatan pemakanan' : 'Tốc độ tiến dao',
         result: rounded,
         unit: 'mm/min',
         formula: 'Vf = f × N',
-        steps: [
-          `Công thức: Vf = f × N`,
-          `Thay số: Vf = ${f} × ${N}`,
-          `Kết quả: Vf = ${rounded} mm/min`,
-        ],
-        noteVi: 'Tăng lượng chạy dao f giúp giảm thời gian gia công nhưng sẽ làm tăng độ nhám bề mặt Ra.',
+        steps: isId
+          ? [`Rumus: Vf = f × N`, `Substitusi: Vf = ${f} × ${N}`, `Hasil: Vf = ${rounded} mm/min`]
+          : [`Công thức: Vf = f × N`, `Thay số: Vf = ${f} × ${N}`, `Kết quả: Vf = ${rounded} mm/min`],
+        note: isId
+          ? 'Menaikkan pemakanan f mempercepat waktu pemesinan tetapi meningkatkan kekasaran permukaan Ra.'
+          : 'Tăng lượng chạy dao f giúp giảm thời gian gia công nhưng sẽ làm tăng độ nhám bề mặt Ra.',
       };
     }
     if (fz && fz > 0 && z && z > 0) {
@@ -1269,34 +2028,46 @@ export function calculateMachiningParams(args: CalculateMachiningParamsArgs) {
         ok: true,
         target: 'Vf',
         nameJa: '送り速度 (おくりそくど・フライス加工)',
-        nameVi: 'Tốc độ tiến dao phay',
+        name: isId ? 'Kecepatan pemakanan frais' : 'Tốc độ tiến dao phay',
         result: rounded,
         unit: 'mm/min',
         formula: 'Vf = fz × z × N',
-        steps: [
-          `Công thức: Vf = fz × z × N`,
-          `Thay số: Vf = ${fz} × ${z} × ${N}`,
-          `Kết quả: Vf = ${rounded} mm/min`,
-        ],
-        noteVi: `Với dao phay ${z} me cắt và lượng tiến mỗi răng fz = ${fz} mm/tooth.`,
+        steps: isId
+          ? [
+              'Rumus: Vf = fz × z × N',
+              `Substitusi: Vf = ${fz} × ${z} × ${N}`,
+              `Hasil: Vf = ${rounded} mm/min`,
+            ]
+          : [
+              'Công thức: Vf = fz × z × N',
+              `Thay số: Vf = ${fz} × ${z} × ${N}`,
+              `Kết quả: Vf = ${rounded} mm/min`,
+            ],
+        note: isId
+          ? `Untuk pisau frais ${z} mata potong dengan pemakanan per gigi fz = ${fz} mm/tooth.`
+          : `Với dao phay ${z} me cắt và lượng tiến mỗi răng fz = ${fz} mm/tooth.`,
       };
     }
     return {
       ok: false,
       target,
-      error: 'Cần cung cấp lượng chạy dao mỗi vòng f (mm/rev) hoặc lượng chạy dao mỗi răng fz và số răng z.',
-      formula: 'Vf = f × N (hoặc Vf = fz × z × N)',
+      error: isId
+        ? 'Masukkan pemakanan per putaran f (mm/rev) atau pemakanan per gigi fz dan jumlah gigi z.'
+        : 'Cần cung cấp lượng chạy dao mỗi vòng f (mm/rev) hoặc lượng chạy dao mỗi răng fz và số răng z.',
+      formula: isId ? 'Vf = f × N (atau Vf = fz × z × N)' : 'Vf = f × N (hoặc Vf = fz × z × N)',
     };
   }
 
   return {
     ok: false,
     target,
-    error: 'Target không hợp lệ. Chỉ hỗ trợ "V", "N", hoặc "Vf".',
+    error: isId
+      ? 'Target tidak valid. Hanya mendukung "V", "N", atau "Vf".'
+      : 'Target không hợp lệ. Chỉ hỗ trợ "V", "N", hoặc "Vf".',
   };
 }
 
-export function checkSafetyRule(args: { scenario: string }) {
+export function checkSafetyRule(args: { scenario: string }, lang: AppLanguage = 'vi') {
   const raw = (args.scenario || '').trim();
   const norm = normalizeText(raw);
 
@@ -1304,7 +2075,7 @@ export function checkSafetyRule(args: { scenario: string }) {
     return {
       found: false,
       scenario: raw,
-      availableTopics: SAFETY_RULES.map((r) => r.titleVi),
+      availableTopics: SAFETY_RULES.map((r) => toLocalizedSafety(r, lang).title),
     };
   }
 
@@ -1315,7 +2086,10 @@ export function checkSafetyRule(args: { scenario: string }) {
         score += 25;
       }
     }
-    if (normalizeText(rule.titleVi).includes(norm)) score += 30;
+    const idTitle = SAFETY_RULES_ID[rule.id]?.titleId ?? '';
+    if (normalizeText(rule.titleVi).includes(norm) || normalizeText(idTitle).includes(norm)) {
+      score += 30;
+    }
     return { rule, score };
   })
     .filter((x) => x.score > 0)
@@ -1325,10 +2099,10 @@ export function checkSafetyRule(args: { scenario: string }) {
     return {
       found: true,
       scenario: raw,
-      rule: scored[0].rule,
+      rule: toLocalizedSafety(scored[0].rule, lang),
       relatedRules: scored.slice(1, 2).map((x) => ({
         id: x.rule.id,
-        titleVi: x.rule.titleVi,
+        title: toLocalizedSafety(x.rule, lang).title,
         titleJa: x.rule.titleJa,
       })),
     };
@@ -1338,15 +2112,21 @@ export function checkSafetyRule(args: { scenario: string }) {
   return {
     found: true,
     scenario: raw,
-    rule: SAFETY_RULES[SAFETY_RULES.length - 1],
-    note: 'Hiển thị quy tắc an toàn nền tảng 5S & KYT áp dụng chung cho xưởng cơ khí.',
+    rule: toLocalizedSafety(SAFETY_RULES[SAFETY_RULES.length - 1], lang),
+    note:
+      lang === 'id'
+        ? 'Menampilkan aturan dasar keselamatan 5S & KYT yang berlaku umum di pabrik mekanik.'
+        : 'Hiển thị quy tắc an toàn nền tảng 5S & KYT áp dụng chung cho xưởng cơ khí.',
   };
 }
 
-export function generatePracticeQuestion(args: {
-  topic?: 'safety' | 'drawing' | 'measuring' | 'machining' | 'materials' | 'qc' | 'all';
-  excludeIds?: string[];
-}) {
+export function generatePracticeQuestion(
+  args: {
+    topic?: 'safety' | 'drawing' | 'measuring' | 'machining' | 'materials' | 'qc' | 'all';
+    excludeIds?: string[];
+  },
+  lang: AppLanguage = 'vi'
+) {
   const topic = args.topic || 'all';
   const excludeSet = new Set(args.excludeIds || []);
 
@@ -1365,21 +2145,40 @@ export function generatePracticeQuestion(args: {
 
   const picked = pool[Math.floor(Math.random() * pool.length)];
   const labels = ['A', 'B', 'C', 'D'];
+  const idData = PRACTICE_QUESTIONS_ID[picked.id];
+
+  if (lang === 'id') {
+    return {
+      id: picked.id,
+      category: picked.category,
+      difficulty: picked.difficulty,
+      questionJa: picked.questionJa,
+      question: idData?.questionId ?? picked.questionJa,
+      options: picked.options.map((opt, idx) => ({
+        label: labels[idx],
+        ja: opt.ja,
+        translation: idData?.optionsId[idx] ?? opt.ja,
+      })),
+      correctLabel: labels[picked.correctIndex],
+      correctIndex: picked.correctIndex,
+      explanation: idData?.explanationId ?? '',
+    };
+  }
 
   return {
     id: picked.id,
     category: picked.category,
     difficulty: picked.difficulty,
     questionJa: picked.questionJa,
-    questionVi: picked.questionVi,
+    question: picked.questionVi,
     options: picked.options.map((opt, idx) => ({
       label: labels[idx],
       ja: opt.ja,
-      vi: opt.vi,
+      translation: opt.vi,
     })),
     correctLabel: labels[picked.correctIndex],
     correctIndex: picked.correctIndex,
-    explanationVi: picked.explanationVi,
+    explanation: picked.explanationVi,
   };
 }
 
@@ -1392,13 +2191,13 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     function: {
       name: 'lookupMechanicalTerm',
       description:
-        'Look up Japanese or Vietnamese mechanical engineering terms for Tokutei Ginou (kanji, reading, romaji, Vietnamese meaning, factory usage, exam tips).',
+        'Look up Japanese, Vietnamese, or Indonesian mechanical engineering terms for Tokutei Ginou (kanji, reading, romaji, meaning, factory usage, exam tips).',
       parameters: {
         type: 'object',
         properties: {
           query: {
             type: 'string',
-            description: 'The Japanese (kanji/kana/romaji) or Vietnamese term to look up.',
+            description: 'The Japanese (kanji/kana/romaji), Vietnamese, or Indonesian term to look up.',
           },
           limit: {
             type: 'number',
@@ -1463,7 +2262,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
         properties: {
           scenario: {
             type: 'string',
-            description: 'Description of the workshop safety scenario in Vietnamese or Japanese.',
+            description: 'Description of the workshop safety scenario in Vietnamese, Indonesian, or Japanese.',
           },
         },
         required: ['scenario'],
@@ -1498,38 +2297,65 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
 // ============================================================================
 // UNIFIED TOOL EXECUTOR
 // ============================================================================
-export function executeTool(name: string, input: Record<string, unknown>): unknown {
+export function executeTool(
+  name: string,
+  input: Record<string, unknown>,
+  lang: AppLanguage = 'vi'
+): unknown {
   switch (name) {
     case 'lookupMechanicalTerm':
-      return lookupMechanicalTerm({
-        query: String(input.query ?? ''),
-        limit: typeof input.limit === 'number' ? input.limit : undefined,
-      });
+      return lookupMechanicalTerm(
+        {
+          query: String(input.query ?? ''),
+          limit: typeof input.limit === 'number' ? input.limit : undefined,
+        },
+        lang
+      );
     case 'explainDrawingSymbol':
-      return explainDrawingSymbol({
-        symbol: String(input.symbol ?? ''),
-      });
+      return explainDrawingSymbol(
+        {
+          symbol: String(input.symbol ?? ''),
+        },
+        lang
+      );
     case 'calculateMachiningParams':
-      return calculateMachiningParams({
-        target: (input.target as 'V' | 'N' | 'Vf') ?? 'N',
-        D: typeof input.D === 'number' ? input.D : undefined,
-        N: typeof input.N === 'number' ? input.N : undefined,
-        V: typeof input.V === 'number' ? input.V : undefined,
-        f: typeof input.f === 'number' ? input.f : undefined,
-        fz: typeof input.fz === 'number' ? input.fz : undefined,
-        z: typeof input.z === 'number' ? input.z : undefined,
-      });
+      return calculateMachiningParams(
+        {
+          target: (input.target as 'V' | 'N' | 'Vf') ?? 'N',
+          D: typeof input.D === 'number' ? input.D : undefined,
+          N: typeof input.N === 'number' ? input.N : undefined,
+          V: typeof input.V === 'number' ? input.V : undefined,
+          f: typeof input.f === 'number' ? input.f : undefined,
+          fz: typeof input.fz === 'number' ? input.fz : undefined,
+          z: typeof input.z === 'number' ? input.z : undefined,
+        },
+        lang
+      );
     case 'checkSafetyRule':
-      return checkSafetyRule({
-        scenario: String(input.scenario ?? ''),
-      });
+      return checkSafetyRule(
+        {
+          scenario: String(input.scenario ?? ''),
+        },
+        lang
+      );
     case 'generatePracticeQuestion':
-      return generatePracticeQuestion({
-        topic: (input.topic as 'safety' | 'drawing' | 'measuring' | 'machining' | 'materials' | 'qc' | 'all') ?? 'all',
-        excludeIds: Array.isArray(input.excludeIds)
-          ? input.excludeIds.map(String)
-          : undefined,
-      });
+      return generatePracticeQuestion(
+        {
+          topic:
+            (input.topic as
+              | 'safety'
+              | 'drawing'
+              | 'measuring'
+              | 'machining'
+              | 'materials'
+              | 'qc'
+              | 'all') ?? 'all',
+          excludeIds: Array.isArray(input.excludeIds)
+            ? input.excludeIds.map(String)
+            : undefined,
+        },
+        lang
+      );
     default:
       return { error: `Unknown tool: ${name}` };
   }

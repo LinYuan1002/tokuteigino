@@ -182,7 +182,9 @@ export function MicrometerSim() {
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-glass-light dark:border-[#1e2f4d] dark:bg-[#111b2e] dark:shadow-glass-dark">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 dark:border-[#1e2f4d] dark:bg-[#0b1220]/70">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Thước chính (Sleeve 0.5mm) & Thước phụ xoay (Thimble 0.01mm)
+            {isId
+              ? 'Skala Utama (Sleeve 0.5mm) & Skala Putar (Thimble 0.01mm)'
+              : 'Thước chính (Sleeve 0.5mm) & Thước phụ xoay (Thimble 0.01mm)'}
           </span>
           {mode === 'learn' ? (
             <span className="rounded-full bg-blue-50 px-3 py-0.5 font-mono text-sm font-bold text-[#1d4ed8] ring-1 ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30">
@@ -192,10 +194,11 @@ export function MicrometerSim() {
             <div className="flex items-center gap-3 text-xs font-medium">
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
                 <Flame className="h-3.5 w-3.5" />
-                Chuỗi đúng: <strong>{streak}</strong>
+                {isId ? 'Beruntun:' : 'Chuỗi đúng:'} <strong>{streak}</strong>
               </span>
               <span className="text-slate-500 dark:text-slate-400">
-                Đúng: <strong className="text-slate-800 dark:text-slate-100">{quizStats.correct}</strong>/
+                {isId ? 'Benar:' : 'Đúng:'}{' '}
+                <strong className="text-slate-800 dark:text-slate-100">{quizStats.correct}</strong>/
                 {quizStats.total}
               </span>
             </div>
@@ -207,7 +210,7 @@ export function MicrometerSim() {
             viewBox="0 0 920 300"
             className="h-auto w-full select-none"
             role="img"
-            aria-label="Mô phỏng Panme đo ngoài 0.01mm"
+            aria-label={isId ? 'Simulasi mikrometer luar 0.01mm' : 'Mô phỏng Panme đo ngoài 0.01mm'}
           >
             <defs>
               <linearGradient id="microFrame" x1="0" y1="0" x2="0" y2="1">
@@ -320,7 +323,7 @@ export function MicrometerSim() {
               textAnchor="middle"
               className="fill-slate-500 text-[10px] font-medium"
             >
-              Khóa trục
+              {isId ? 'Kunci poros' : 'Khóa trục'}
             </text>
 
             {/* Sleeve body (Thước chính) */}
@@ -508,14 +511,14 @@ export function MicrometerSim() {
               y={74}
               className="fill-slate-500 text-[11px] font-semibold"
             >
-              Vạch trên: 1.0 mm
+              {isId ? 'Garis atas: 1.0 mm' : 'Vạch trên: 1.0 mm'}
             </text>
             <text
               x={365}
               y={222}
               className="fill-slate-500 text-[11px] font-semibold"
             >
-              Vạch dưới: 0.5 mm
+              {isId ? 'Garis bawah: 0.5 mm' : 'Vạch dưới: 0.5 mm'}
             </text>
             <text
               x={thimbleEdgeX + 85}
@@ -523,7 +526,7 @@ export function MicrometerSim() {
               textAnchor="middle"
               className="fill-slate-500 text-[11px] font-semibold"
             >
-              Thước phụ (0.01 mm)
+              {isId ? 'Skala putar (0.01 mm)' : 'Thước phụ (0.01 mm)'}
             </text>
           </svg>
         </div>
@@ -535,7 +538,7 @@ export function MicrometerSim() {
           <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-glass-light dark:border-[#1e2f4d] dark:bg-[#111b2e] dark:shadow-glass-dark lg:col-span-7">
             <div className="flex items-center justify-between">
               <label htmlFor="micro-slider" className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Xoay thước phụ (0.00 – 25.00 mm)
+                {isId ? 'Putar skala thimble (0.00 – 25.00 mm)' : 'Xoay thước phụ (0.00 – 25.00 mm)'}
               </label>
               <span className="font-mono text-lg font-bold text-[#1d4ed8] dark:text-blue-400">
                 {valueMm.toFixed(2)} mm
@@ -587,13 +590,13 @@ export function MicrometerSim() {
                 onClick={() => setSteps(0)}
                 className="ml-auto inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-[#1e2f4d] dark:text-slate-300 dark:hover:bg-[#17233a]"
               >
-                <RotateCcw className="h-3.5 w-3.5" /> Về 0
+                <RotateCcw className="h-3.5 w-3.5" /> {isId ? 'Reset 0' : 'Về 0'}
               </button>
             </div>
 
             <div className="border-t border-slate-100 pt-3 dark:border-[#1e2f4d]">
               <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                Ví dụ hay bẫy trong đề thi:
+                {isId ? 'Contoh jebakan yang sering muncul di ujian:' : 'Ví dụ hay bẫy trong đề thi:'}
               </p>
               <div className="flex flex-wrap gap-2">
                 {[5.24, 5.74, 12.08, 12.58, 19.95].map((preset) => (
@@ -668,8 +671,17 @@ export function MicrometerSim() {
                 <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>
-                    Lưu ý bẫy thi: Vạch dưới <strong>0.5 mm</strong> sau vạch {integerMm} đã lộ ra,
-                    đừng quên cộng thêm <strong>0.50 mm</strong>!
+                    {isId ? (
+                      <>
+                        Perhatian jebakan ujian: Garis bawah <strong>0.5 mm</strong> setelah angka{' '}
+                        {integerMm} sudah terlihat, jangan lupa tambahkan <strong>0.50 mm</strong>!
+                      </>
+                    ) : (
+                      <>
+                        Lưu ý bẫy thi: Vạch dưới <strong>0.5 mm</strong> sau vạch {integerMm} đã lộ
+                        ra, đừng quên cộng thêm <strong>0.50 mm</strong>!
+                      </>
+                    )}
                   </span>
                 </div>
               )}
@@ -682,11 +694,12 @@ export function MicrometerSim() {
             <div className="max-w-xl space-y-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#1d4ed8] dark:text-blue-400">
                 <HelpCircle className="h-4 w-4" />
-                Bài tập đọc Panme 0.01 mm
+                {isId ? 'Latihan Membaca Mikrometer 0.01 mm' : 'Bài tập đọc Panme 0.01 mm'}
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                Đọc vạch trên (1.0 mm) và kiểm tra xem vạch dưới (0.5 mm) đã lộ ra chưa, sau đó cộng
-                với vạch trùng đường chuẩn ngang trên thước phụ (0.01 mm/vạch).
+                {isId
+                  ? 'Baca garis atas (1.0 mm) dan periksa apakah garis bawah (0.5 mm) sudah terlihat, lalu tambahkan angka skala putar yang sejajar garis acuan (0.01 mm/garis).'
+                  : 'Đọc vạch trên (1.0 mm) và kiểm tra xem vạch dưới (0.5 mm) đã lộ ra chưa, sau đó cộng với vạch trùng đường chuẩn ngang trên thước phụ (0.01 mm/vạch).'}
               </p>
             </div>
 
@@ -699,7 +712,7 @@ export function MicrometerSim() {
                     value={quizInput}
                     onChange={(e) => setQuizInput(e.target.value)}
                     disabled={quizChecked !== null}
-                    placeholder="VD: 12.73"
+                    placeholder={isId ? 'Contoh: 12.73' : 'VD: 12.73'}
                     className="w-40 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-11 font-mono text-sm font-semibold text-slate-900 focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 dark:border-[#1e2f4d] dark:bg-[#0b1220] dark:text-slate-100 dark:focus:ring-blue-500/20 dark:disabled:bg-[#17233a]"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
@@ -782,15 +795,31 @@ export function MicrometerSim() {
                           }.`}
                   </p>
                   <p className="text-slate-700 dark:text-slate-300">
-                    Giải thích: Thước chính đọc được <strong>{sleeveMm.toFixed(2)} mm</strong> (
-                    {integerMm} mm
-                    {hasHalfMm ? ' + 0.50 mm vạch dưới' : ', chưa lộ vạch 0.50 mm'}) + thước phụ{' '}
-                    <strong>{thimbleDiv}</strong> vạch (<strong>+{thimbleMm.toFixed(2)} mm</strong>)
-                    ={' '}
-                    <strong className="font-mono text-[#1d4ed8] dark:text-blue-400">
-                      {valueMm.toFixed(2)} mm
-                    </strong>
-                    .
+                    {isId ? (
+                      <>
+                        Penjelasan: Skala utama terbaca <strong>{sleeveMm.toFixed(2)} mm</strong> (
+                        {integerMm} mm
+                        {hasHalfMm ? ' + 0.50 mm garis bawah' : ', garis 0.50 mm belum terlihat'}) +
+                        skala putar <strong>{thimbleDiv}</strong> garis (
+                        <strong>+{thimbleMm.toFixed(2)} mm</strong>) ={' '}
+                        <strong className="font-mono text-[#1d4ed8] dark:text-blue-400">
+                          {valueMm.toFixed(2)} mm
+                        </strong>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        Giải thích: Thước chính đọc được <strong>{sleeveMm.toFixed(2)} mm</strong> (
+                        {integerMm} mm
+                        {hasHalfMm ? ' + 0.50 mm vạch dưới' : ', chưa lộ vạch 0.50 mm'}) + thước phụ{' '}
+                        <strong>{thimbleDiv}</strong> vạch (
+                        <strong>+{thimbleMm.toFixed(2)} mm</strong>) ={' '}
+                        <strong className="font-mono text-[#1d4ed8] dark:text-blue-400">
+                          {valueMm.toFixed(2)} mm
+                        </strong>
+                        .
+                      </>
+                    )}
                   </p>
                 </div>
               </div>

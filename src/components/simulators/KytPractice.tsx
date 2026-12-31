@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import { KYT_SCENARIOS } from '@/data';
+import { KYT_SCENARIOS, KYT_SCENARIOS_ID_MAP } from '@/data';
 import { useStudyProgress } from '@/lib/progress';
 import { useLanguage } from '@/components/LanguageProvider';
 import { getUiText } from '@/lib/i18n';
@@ -95,10 +95,16 @@ export function KytPractice() {
   if (!scenario) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-[#1e2f4d] dark:bg-[#111b2e] dark:text-slate-400">
-        Chưa có tình huống KYT nào trong dữ liệu.
+        {isId ? 'Belum ada skenario KYT yang tersedia.' : 'Chưa có tình huống KYT nào trong dữ liệu.'}
       </div>
     );
   }
+
+  const activeIdTrans = isId ? KYT_SCENARIOS_ID_MAP[scenario.id] : undefined;
+  const scenarioTitle = activeIdTrans?.titleId ?? scenario.titleVi;
+  const scenarioMachine = activeIdTrans?.machineOrAreaId ?? scenario.machineOrArea;
+  const scenarioDescription = activeIdTrans?.descriptionId ?? scenario.descriptionVi;
+  const scenarioCountermeasures = activeIdTrans?.countermeasuresId ?? scenario.countermeasuresVi;
 
   return (
     <div className="space-y-6">
@@ -146,6 +152,7 @@ export function KytPractice() {
         {KYT_SCENARIOS.map((item, idx) => {
           const isSelected = item.id === scenario.id;
           const isCompleted = progress.completedKyt.includes(item.id);
+          const itemIdTrans = isId ? KYT_SCENARIOS_ID_MAP[item.id] : undefined;
           return (
             <button
               key={item.id}
@@ -160,18 +167,20 @@ export function KytPractice() {
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-[#17233a] dark:text-slate-300">
                   <Factory className="h-3 w-3" />
-                  Tình huống {idx + 1}
+                  {isId ? `Skenario ${idx + 1}` : `Tình huống ${idx + 1}`}
                 </span>
                 {isCompleted && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30">
-                    <CheckCircle2 className="h-3 w-3" /> Đã xong
+                    <CheckCircle2 className="h-3 w-3" /> {isId ? 'Selesai' : 'Đã xong'}
                   </span>
                 )}
               </div>
-              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.titleVi}</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                {itemIdTrans?.titleId ?? item.titleVi}
+              </p>
               <p className="font-jp text-xs text-slate-500 dark:text-slate-400">{item.titleJa}</p>
               <p className="text-[11px] font-medium text-[#1d4ed8] dark:text-blue-400">
-                {item.machineOrArea}
+                {itemIdTrans?.machineOrAreaId ?? item.machineOrArea}
               </p>
             </button>
           );
@@ -184,33 +193,39 @@ export function KytPractice() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300">
               <Factory className="h-3.5 w-3.5" />
-              {scenario.machineOrArea}
+              {scenarioMachine}
             </span>
             <span className="font-jp text-xs font-medium text-slate-500 dark:text-slate-400">
               {scenario.titleJa}
             </span>
           </div>
           <h3 className="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100">
-            {scenario.titleVi}
+            {scenarioTitle}
           </h3>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-            {scenario.descriptionVi}
+            {scenarioDescription}
           </p>
         </div>
 
         <div className="p-5">
           <div className="mb-3 flex items-center justify-between">
             <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Chọn các nguy cơ mất an toàn có thể xảy ra (có thể chọn nhiều):
+              {isId
+                ? 'Pilih semua potensi bahaya keselamatan yang dapat terjadi (bisa pilih lebih dari satu):'
+                : 'Chọn các nguy cơ mất an toàn có thể xảy ra (có thể chọn nhiều):'}
             </h4>
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Đã chọn: <strong>{checkedIds.length}</strong> / {scenario.hazards.length}
+              {isId ? 'Dipilih:' : 'Đã chọn:'} <strong>{checkedIds.length}</strong> /{' '}
+              {scenario.hazards.length}
             </span>
           </div>
 
           <div className="space-y-3">
             {scenario.hazards.map((hazard) => {
               const checked = checkedIds.includes(hazard.id);
+              const hazardIdTrans = activeIdTrans?.hazards?.[hazard.id];
+              const hazardLabel = hazardIdTrans?.labelId ?? hazard.labelVi;
+              const hazardExplanation = hazardIdTrans?.explanationId ?? hazard.explanationVi;
 
               let cardClass =
                 'border-slate-200 bg-white hover:border-blue-300 hover:bg-blue-50/30 dark:border-[#1e2f4d] dark:bg-[#0b1220]/50 dark:hover:border-blue-500/50 dark:hover:bg-[#17233a]';
@@ -225,7 +240,8 @@ export function KytPractice() {
                     'border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/40 dark:bg-emerald-500/10';
                   badge = (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Nhận diện đúng
+                      <CheckCircle2 className="h-3.5 w-3.5" />{' '}
+                      {isId ? 'Teridentifikasi benar' : 'Nhận diện đúng'}
                     </span>
                   );
                 } else if (hazard.isRealHazard && !checked) {
@@ -233,7 +249,8 @@ export function KytPractice() {
                     'border-amber-300 bg-amber-50/80 dark:border-amber-500/40 dark:bg-amber-500/10';
                   badge = (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-                      <AlertTriangle className="h-3.5 w-3.5" /> Bỏ sót nguy hiểm
+                      <AlertTriangle className="h-3.5 w-3.5" />{' '}
+                      {isId ? 'Bahaya terlewat' : 'Bỏ sót nguy hiểm'}
                     </span>
                   );
                 } else if (!hazard.isRealHazard && checked) {
@@ -241,7 +258,8 @@ export function KytPractice() {
                     'border-rose-300 bg-rose-50/70 dark:border-rose-500/40 dark:bg-rose-500/10';
                   badge = (
                     <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800 dark:bg-rose-500/20 dark:text-rose-300">
-                      <XCircle className="h-3.5 w-3.5" /> Chọn nhầm (An toàn)
+                      <XCircle className="h-3.5 w-3.5" />{' '}
+                      {isId ? 'Salah pilih (Aman)' : 'Chọn nhầm (An toàn)'}
                     </span>
                   );
                 } else {
@@ -249,7 +267,7 @@ export function KytPractice() {
                     'border-slate-200 bg-slate-50/70 dark:border-[#1e2f4d] dark:bg-[#0b1220]/40';
                   badge = (
                     <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-[#17233a] dark:text-slate-300">
-                      Đã loại trừ đúng
+                      {isId ? 'Disingkirkan dengan benar' : 'Đã loại trừ đúng'}
                     </span>
                   );
                 }
@@ -273,7 +291,7 @@ export function KytPractice() {
                     <div className="flex-1 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                          {hazard.labelVi}
+                          {hazardLabel}
                         </span>
                         {badge}
                       </div>
@@ -282,7 +300,8 @@ export function KytPractice() {
                       </p>
                       {submitted && (
                         <p className="mt-2 rounded-lg bg-white/85 px-3 py-2 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200/70 dark:bg-[#0b1220]/80 dark:text-slate-300 dark:ring-[#1e2f4d]">
-                          <strong>Giải thích:</strong> {hazard.explanationVi}
+                          <strong>{isId ? 'Penjelasan:' : 'Giải thích:'}</strong>{' '}
+                          {hazardExplanation}
                         </p>
                       )}
                     </div>
@@ -322,39 +341,48 @@ export function KytPractice() {
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl bg-blue-50 p-4 ring-1 ring-blue-100 dark:bg-blue-500/10 dark:ring-blue-500/25">
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Độ chính xác tổng thể
+                    {isId ? 'Akurasi keseluruhan' : 'Độ chính xác tổng thể'}
                   </p>
                   <p className="mt-1 text-2xl font-bold text-[#1d4ed8] dark:text-blue-400">
                     {evaluation.accuracy}%
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {evaluation.correctDecisions}/{evaluation.total} nhận định đúng
+                    {evaluation.correctDecisions}/{evaluation.total}{' '}
+                    {isId ? 'penilaian tepat' : 'nhận định đúng'}
                   </p>
                 </div>
                 <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:ring-emerald-500/25">
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Nguy cơ thực sự phát hiện
+                    {isId ? 'Bahaya nyata ditemukan' : 'Nguy cơ thực sự phát hiện'}
                   </p>
                   <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                     {evaluation.realFound}/{evaluation.realTotal}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {evaluation.realFound === evaluation.realTotal
-                      ? 'Không bỏ sót nguy hiểm nào!'
-                      : `Còn bỏ sót ${evaluation.realTotal - evaluation.realFound} nguy hiểm`}
+                      ? isId
+                        ? 'Tidak ada bahaya yang terlewat!'
+                        : 'Không bỏ sót nguy hiểm nào!'
+                      : isId
+                        ? `Masih terlewat ${evaluation.realTotal - evaluation.realFound} bahaya`
+                        : `Còn bỏ sót ${evaluation.realTotal - evaluation.realFound} nguy hiểm`}
                   </p>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-[#0b1220]/70 dark:ring-[#1e2f4d]">
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Chọn nhầm thao tác an toàn
+                    {isId ? 'Salah pilih tindakan aman' : 'Chọn nhầm thao tác an toàn'}
                   </p>
                   <p className="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-100">
                     {evaluation.falsePositives}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {evaluation.falsePositives === 0
-                      ? 'Phân biệt rất chuẩn!'
-                      : 'Xem giải thích bên trên để nắm rõ'}
+                      ? isId
+                        ? 'Pemilahan sangat tepat!'
+                        : 'Phân biệt rất chuẩn!'
+                      : isId
+                        ? 'Lihat penjelasan di atas untuk memahami lebih jelas'
+                        : 'Xem giải thích bên trên để nắm rõ'}
                   </p>
                 </div>
               </div>
@@ -368,7 +396,7 @@ export function KytPractice() {
                   </h4>
                 </div>
                 <ul className="space-y-2 text-sm text-slate-700 dark:text-slate-200">
-                  {scenario.countermeasuresVi.map((measure, idx) => (
+                  {scenarioCountermeasures.map((measure, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">
                         {idx + 1}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Noto_Sans_JP } from 'next/font/google';
+import { Footer } from '@/components/Footer';
 import { LanguageProvider } from '@/components/LanguageProvider';
 import { Navbar } from '@/components/Navbar';
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -61,19 +62,7 @@ export default function RootLayout({
           <ThemeProvider>
             <Navbar />
             <main className="flex-1">{children}</main>
-            <footer className="border-t border-slate-200/90 bg-white/80 backdrop-blur-sm transition-colors dark:border-[#1e2f4d] dark:bg-[#0b1220]/90">
-              <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:px-6 lg:px-8">
-                <p>
-                  Tokutei Cơ Khí ·{' '}
-                  <span className="font-jp">
-                    特定技能 素形材・産業機械・電気電子情報関連製造業
-                  </span>
-                </p>
-                <p className="text-slate-400 dark:text-slate-500">
-                  VI–JP · ID–JP · 5S/KYT · JIS · 3D · CNC · QC
-                </p>
-              </div>
-            </footer>
+            <Footer />
           </ThemeProvider>
         </LanguageProvider>
       </body>

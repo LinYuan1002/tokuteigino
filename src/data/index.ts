@@ -1,8 +1,18 @@
 export { CATEGORIES } from './categories';
 export type { CategoryMeta } from './categories';
 export { LESSONS } from './lessons';
+export { LESSONS_ID_MAP } from './lessonsIndonesian';
+export type {
+  LessonIdTranslation,
+  LessonQuickCheckIdTranslation,
+  LessonSectionIdTranslation,
+} from './lessonsIndonesian';
 export { EXAM_QUESTIONS } from './examQuestions';
+export { EXAM_QUESTIONS_ID_MAP } from './examQuestionsIndonesian';
+export type { ExamQuestionIdTranslation } from './examQuestionsIndonesian';
 export { KYT_SCENARIOS } from './kytScenarios';
+export { KYT_SCENARIOS_ID_MAP } from './kytScenariosIndonesian';
+export type { KytScenarioIdTranslation } from './kytScenariosIndonesian';
 export { VOCAB_ID_MAP } from './vocabIndonesian';
 
 import type {

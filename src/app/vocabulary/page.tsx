@@ -704,7 +704,7 @@ function VocabularyContent() {
               <div
                 className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#1e2f4d] dark:bg-[#0b1220]"
                 role="group"
-                aria-label="Chế độ hiển thị"
+                aria-label={lang === 'id' ? 'Mode tampilan' : 'Chế độ hiển thị'}
               >
                 <button
                   type="button"
@@ -1381,7 +1381,7 @@ export default function VocabularyPage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-slate-500 dark:text-slate-400 sm:px-6 lg:px-8">
-          Đang tải từ vựng chuyên ngành...
+          Loading...
         </div>
       }
     >

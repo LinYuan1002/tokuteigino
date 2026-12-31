@@ -66,7 +66,10 @@ export function Navbar() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+        <nav
+          className="hidden items-center gap-1 lg:flex"
+          aria-label={t.nav.mainNavAria}
+        >
           {navItems.map(({ href, label, icon: Icon }) => {
             const active = isActive(href);
             return (
@@ -114,7 +117,7 @@ export function Navbar() {
                   ? 'bg-[#1d4ed8] text-white shadow-sm dark:bg-blue-600'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
-              title="Tiếng Việt – 日本語"
+              title={lang === 'id' ? 'Bahasa Vietnam – 日本語' : 'Tiếng Việt – 日本語'}
             >
               VI-JP
             </button>
@@ -167,7 +170,7 @@ export function Navbar() {
             exit={{ height: 0, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
             className="overflow-hidden border-t border-slate-200/90 bg-white/95 backdrop-blur-md dark:border-[#1e2f4d] dark:bg-[#0b1220]/95 lg:hidden"
-            aria-label="Mobile navigation"
+            aria-label={t.nav.mobileNavAria}
           >
             <div className="grid gap-1 px-4 pb-4 pt-2">
               {navItems.map(({ href, label, icon: Icon }) => {

@@ -189,7 +189,9 @@ export function VernierCaliperSim() {
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-glass-light dark:border-[#1e2f4d] dark:bg-[#111b2e] dark:shadow-glass-dark">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 dark:border-[#1e2f4d] dark:bg-[#0b1220]/70">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Mô hình thước cặp thực tế (Tỉ lệ chính xác)
+            {isId
+              ? 'Model jangka sorong presisi (Skala akurat)'
+              : 'Mô hình thước cặp thực tế (Tỉ lệ chính xác)'}
           </span>
           {mode === 'learn' ? (
             <span className="rounded-full bg-blue-50 px-3 py-0.5 font-mono text-sm font-bold text-[#1d4ed8] ring-1 ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30">
@@ -199,10 +201,11 @@ export function VernierCaliperSim() {
             <div className="flex items-center gap-3 text-xs font-medium">
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
                 <Flame className="h-3.5 w-3.5" />
-                Chuỗi đúng: <strong>{streak}</strong>
+                {isId ? 'Beruntun:' : 'Chuỗi đúng:'} <strong>{streak}</strong>
               </span>
               <span className="text-slate-500 dark:text-slate-400">
-                Đúng: <strong className="text-slate-800 dark:text-slate-100">{quizStats.correct}</strong>/
+                {isId ? 'Benar:' : 'Đúng:'}{' '}
+                <strong className="text-slate-800 dark:text-slate-100">{quizStats.correct}</strong>/
                 {quizStats.total}
               </span>
             </div>
@@ -215,7 +218,7 @@ export function VernierCaliperSim() {
             viewBox="0 0 940 275"
             className="h-auto w-full select-none"
             role="img"
-            aria-label="Mô phỏng thước cặp cơ khí 0.05mm"
+            aria-label={isId ? 'Simulasi jangka sorong mekanik 0.05mm' : 'Mô phỏng thước cặp cơ khí 0.05mm'}
           >
             <defs>
               <linearGradient id="steelBeam" x1="0" y1="0" x2="0" y2="1">
@@ -317,7 +320,7 @@ export function VernierCaliperSim() {
               textAnchor="end"
               className="fill-slate-500 font-mono text-[9.5px] font-semibold dark:fill-slate-400"
             >
-              Đơn vị: cm (10mm)
+              {isId ? 'Satuan: cm (10mm)' : 'Đơn vị: cm (10mm)'}
             </text>
 
             {/* Sliding Jaw & Vernier Carriage */}
@@ -438,17 +441,20 @@ export function VernierCaliperSim() {
           <div className="mt-4 rounded-xl border-2 border-blue-200/80 bg-white p-3 shadow-inner dark:border-blue-500/35 dark:bg-[#0b1220]">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1d4ed8] dark:text-blue-400">
-                🔍 Kính lúp phóng đại vạch chia (4×) — Đọc trực tiếp vạch trùng
+                {isId
+                  ? '🔍 Kaca pembesar skala (4×) — Baca garis yang sejajar'
+                  : '🔍 Kính lúp phóng đại vạch chia (4×) — Đọc trực tiếp vạch trùng'}
               </span>
               {showAnswerOverlay && (
                 <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium">
                   <span className="inline-flex items-center gap-1 text-[#1d4ed8] dark:text-blue-400">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#1d4ed8] dark:bg-blue-400" />
-                    Vạch 0 du xích ({mainIntegerMm} mm)
+                    {isId ? `Garis 0 nonius (${mainIntegerMm} mm)` : `Vạch 0 du xích (${mainIntegerMm} mm)`}
                   </span>
                   <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
                     <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                    Vạch trùng số {(vernierIndex * 0.5).toFixed(vernierIndex % 2 === 0 ? 0 : 1)} (+
+                    {isId ? 'Garis sejajar' : 'Vạch trùng số'}{' '}
+                    {(vernierIndex * 0.5).toFixed(vernierIndex % 2 === 0 ? 0 : 1)} (+
                     {vernierMm.toFixed(2)} mm)
                   </span>
                 </div>
@@ -459,7 +465,11 @@ export function VernierCaliperSim() {
               viewBox="0 0 900 132"
               className="h-auto w-full select-none"
               role="img"
-              aria-label="Kính lúp phóng đại thước chính và du xích"
+              aria-label={
+                isId
+                  ? 'Kaca pembesar skala utama dan skala nonius'
+                  : 'Kính lúp phóng đại thước chính và du xích'
+              }
             >
               {/* Main scale background */}
               <rect x={0} y={8} width={900} height={54} rx={4} fill="#f8fafc" stroke="#cbd5e1" />
@@ -576,7 +586,7 @@ export function VernierCaliperSim() {
           <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-glass-light dark:border-[#1e2f4d] dark:bg-[#111b2e] dark:shadow-glass-dark lg:col-span-7">
             <div className="flex items-center justify-between">
               <label htmlFor="caliper-slider" className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Kéo hàm đo (0.00 – 60.00 mm)
+                {isId ? 'Geser rahang ukur (0.00 – 60.00 mm)' : 'Kéo hàm đo (0.00 – 60.00 mm)'}
               </label>
               <span className="font-mono text-lg font-bold text-[#1d4ed8] dark:text-blue-400">
                 {valueMm.toFixed(2)} mm
@@ -628,13 +638,13 @@ export function VernierCaliperSim() {
                 onClick={() => setSteps(0)}
                 className="ml-auto inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-[#1e2f4d] dark:text-slate-300 dark:hover:bg-[#17233a]"
               >
-                <RotateCcw className="h-3.5 w-3.5" /> Về 0
+                <RotateCcw className="h-3.5 w-3.5" /> {isId ? 'Reset 0' : 'Về 0'}
               </button>
             </div>
 
             <div className="border-t border-slate-100 pt-3 dark:border-[#1e2f4d]">
               <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                Ví dụ hay gặp trong đề thi:
+                {isId ? 'Contoh yang sering keluar di ujian:' : 'Ví dụ hay gặp trong đề thi:'}
               </p>
               <div className="flex flex-wrap gap-2">
                 {[0, 12.35, 25.8, 37.05, 48.65].map((preset) => (
@@ -707,12 +717,22 @@ export function VernierCaliperSim() {
             <div className="max-w-xl space-y-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#1d4ed8] dark:text-blue-400">
                 <HelpCircle className="h-4 w-4" />
-                Bài tập đọc thước cặp 0.05 mm
+                {isId ? 'Latihan Membaca Jangka Sorong 0.05 mm' : 'Bài tập đọc thước cặp 0.05 mm'}
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                Quan sát <strong>Kính lúp 4×</strong> ở trên: đọc số mm nguyên ngay bên trái vạch 0
-                của du xích, sau đó tìm vạch trùng nhau nhất giữa thước chính và du xích (mỗi vạch
-                = 0.05 mm).
+                {isId ? (
+                  <>
+                    Amati <strong>Kaca pembesar 4×</strong> di atas: baca angka mm bulat di kiri
+                    garis 0 skala nonius, lalu cari garis yang paling sejajar antara skala utama dan
+                    nonius (tiap garis = 0.05 mm).
+                  </>
+                ) : (
+                  <>
+                    Quan sát <strong>Kính lúp 4×</strong> ở trên: đọc số mm nguyên ngay bên trái
+                    vạch 0 của du xích, sau đó tìm vạch trùng nhau nhất giữa thước chính và du xích
+                    (mỗi vạch = 0.05 mm).
+                  </>
+                )}
               </p>
             </div>
 
@@ -725,7 +745,7 @@ export function VernierCaliperSim() {
                     value={quizInput}
                     onChange={(e) => setQuizInput(e.target.value)}
                     disabled={quizChecked !== null}
-                    placeholder="VD: 24.35"
+                    placeholder={isId ? 'Contoh: 24.35' : 'VD: 24.35'}
                     className="w-40 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-11 font-mono text-sm font-semibold text-slate-900 focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 dark:border-[#1e2f4d] dark:bg-[#0b1220] dark:text-slate-100 dark:focus:ring-blue-500/20 dark:disabled:bg-[#17233a]"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
@@ -808,13 +828,29 @@ export function VernierCaliperSim() {
                           }.`}
                   </p>
                   <p className="text-slate-700 dark:text-slate-300">
-                    Giải thích: Thước chính đọc được <strong>{mainIntegerMm}.00 mm</strong> (bên
-                    trái vạch 0 du xích) + vạch trùng trên du xích ở vạch thứ{' '}
-                    <strong>{vernierIndex}</strong> (<strong>+{vernierMm.toFixed(2)} mm</strong>) ={' '}
-                    <strong className="font-mono text-[#1d4ed8] dark:text-blue-400">
-                      {valueMm.toFixed(2)} mm
-                    </strong>
-                    .
+                    {isId ? (
+                      <>
+                        Penjelasan: Skala utama terbaca <strong>{mainIntegerMm}.00 mm</strong> (di
+                        kiri garis 0 nonius) + garis sejajar pada nonius ke-
+                        <strong>{vernierIndex}</strong> (<strong>+{vernierMm.toFixed(2)} mm</strong>
+                        ) ={' '}
+                        <strong className="font-mono text-[#1d4ed8] dark:text-blue-400">
+                          {valueMm.toFixed(2)} mm
+                        </strong>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        Giải thích: Thước chính đọc được <strong>{mainIntegerMm}.00 mm</strong> (bên
+                        trái vạch 0 du xích) + vạch trùng trên du xích ở vạch thứ{' '}
+                        <strong>{vernierIndex}</strong> (<strong>+{vernierMm.toFixed(2)} mm</strong>
+                        ) ={' '}
+                        <strong className="font-mono text-[#1d4ed8] dark:text-blue-400">
+                          {valueMm.toFixed(2)} mm
+                        </strong>
+                        .
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
