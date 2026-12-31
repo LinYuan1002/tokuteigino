@@ -5,9 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bot,
   Send,
-  Wrench,
-  ChevronDown,
-  ChevronRight,
   RotateCcw,
   Sparkles,
   Cpu,
@@ -117,33 +114,6 @@ const QUICK_STARTERS_BY_LANG: Record<AppLanguage, QuickStarter[]> = {
   ],
 };
 
-const TOOL_LABELS: Record<string, { color: string }> = {
-  calculateMachiningParams: {
-    color:
-      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30',
-  },
-  explainDrawingSymbol: {
-    color:
-      'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
-  },
-  explainTokuteiLesson: {
-    color:
-      'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30',
-  },
-  checkSafetyRule: {
-    color:
-      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
-  },
-  lookupMechanicalTerm: {
-    color:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
-  },
-  generatePracticeQuestion: {
-    color:
-      'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30',
-  },
-};
-
 const WELCOME_CONTENT_BY_LANG: Record<AppLanguage, string> = {
   vi: [
     '### Xin chào! Tôi là Tokutei Cơ Khí AI Sensei (特定技能・機械金属加工 AI先生)',
@@ -241,113 +211,6 @@ function FormattedMessageContent({ content }: { content: string }) {
         }
         return <p key={i}>{renderInlineMarkdown(trimmed)}</p>;
       })}
-    </div>
-  );
-}
-
-function summarizeToolCall(tc: AgentToolCall, lang: AppLanguage): string {
-  const inputEntries = Object.entries(tc.input || {})
-    .filter(([, v]) => v !== undefined && v !== null && v !== '')
-    .map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`);
-
-  const inputStr = inputEntries.length > 0 ? inputEntries.join(', ') : 'default';
-
-  if (tc.output && typeof tc.output === 'object') {
-    const out = tc.output as Record<string, unknown>;
-    if (tc.tool === 'calculateMachiningParams' && out.ok) {
-      return `${inputStr} → ${out.result} ${out.unit}`;
-    }
-    if (tc.tool === 'explainDrawingSymbol' && out.found && out.entry) {
-      const entry = out.entry as { symbol?: string; nameJa?: string };
-      return `${entry.symbol ?? inputStr} → ${entry.nameJa ?? 'JIS'}`;
-    }
-    if (tc.tool === 'explainTokuteiLesson' && out.found && out.match) {
-      const match = out.match as { title?: string; titleJa?: string };
-      return `${match.title ?? match.titleJa ?? inputStr}`;
-    }
-    if (tc.tool === 'checkSafetyRule' && out.found && out.rule) {
-      const rule = out.rule as { riskLevel?: string; titleJa?: string };
-      return `[${rule.riskLevel ?? 'SAFETY'}] ${rule.titleJa ?? ''}`;
-    }
-    if (tc.tool === 'lookupMechanicalTerm') {
-      const matches = Array.isArray(out.matches) ? out.matches.length : 0;
-      const total = typeof out.totalDictionarySize === 'number' ? out.totalDictionarySize : 1500;
-      return `${inputStr} → ${matches}/${total} ${lang === 'id' ? 'istilah' : 'từ'}`;
-    }
-    if (tc.tool === 'generatePracticeQuestion') {
-      return `topic=${String(out.category ?? 'all')} · id=${String(out.id ?? '')}`;
-    }
-  }
-  return inputStr;
-}
-
-function ToolCallPill({
-  toolCall,
-  lang,
-}: {
-  toolCall: AgentToolCall;
-  lang: AppLanguage;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const meta = TOOL_LABELS[toolCall.tool] ?? {
-    color:
-      'bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#17233a] dark:text-slate-300 dark:border-[#1e2f4d]',
-  };
-  const summary = summarizeToolCall(toolCall, lang);
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50/90 text-xs transition-colors dark:border-[#1e2f4d] dark:bg-[#0b1220]/85">
-      <button
-        type="button"
-        onClick={() => setExpanded((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-slate-100/80 dark:hover:bg-[#17233a]/80"
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <Wrench className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-          <span
-            className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium ${meta.color}`}
-          >
-            {toolCall.tool}
-          </span>
-          <span className="truncate text-slate-600 dark:text-slate-300">{summary}</span>
-        </div>
-        {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
-        )}
-      </button>
-
-      <AnimatePresence initial={false}>
-        {expanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="overflow-hidden"
-          >
-            <div className="grid gap-2.5 border-t border-slate-200 bg-white p-3 dark:border-[#1e2f4d] dark:bg-[#111b2e] sm:grid-cols-2">
-              <div>
-                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Input
-                </div>
-                <pre className="max-h-40 overflow-auto rounded-lg border border-slate-800/80 bg-slate-950 p-2.5 font-mono text-[11px] text-slate-100">
-                  {JSON.stringify(toolCall.input, null, 2)}
-                </pre>
-              </div>
-              <div>
-                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Output
-                </div>
-                <pre className="max-h-40 overflow-auto rounded-lg border border-slate-800/80 bg-slate-950 p-2.5 font-mono text-[11px] text-emerald-300">
-                  {JSON.stringify(toolCall.output, null, 2)}
-                </pre>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -628,22 +491,6 @@ export default function AiSenseiPage() {
                           isUser ? 'items-end' : 'items-start'
                         }`}
                       >
-                        {/* Collapsible Tool-Call Inspection Pills */}
-                        {!isUser && msg.toolCalls && msg.toolCalls.length > 0 && (
-                          <div className="w-full space-y-1.5">
-                            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                              {ui.toolTrace}
-                            </div>
-                            {msg.toolCalls.map((tc, idx) => (
-                              <ToolCallPill
-                                key={`${msg.id}-tool-${idx}`}
-                                toolCall={tc}
-                                lang={lang}
-                              />
-                            ))}
-                          </div>
-                        )}
-
                         {/* Message Bubble */}
                         <div
                           className={`rounded-2xl px-4 py-3 transition-colors ${
@@ -738,7 +585,11 @@ export default function AiSenseiPage() {
                     <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-mono text-[10px] text-slate-600 dark:border-[#1e2f4d] dark:bg-[#17233a] dark:text-slate-300">
                       Enter
                     </kbd>{' '}
-                    untuk mengirim · Klik bilah alat di atas jawaban untuk melihat detail Input/Output Agent.
+                    untuk mengirim ·{' '}
+                    <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-mono text-[10px] text-slate-600 dark:border-[#1e2f4d] dark:bg-[#17233a] dark:text-slate-300">
+                      Shift + Enter
+                    </kbd>{' '}
+                    untuk baris baru.
                   </>
                 ) : (
                   <>
@@ -746,7 +597,11 @@ export default function AiSenseiPage() {
                     <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-mono text-[10px] text-slate-600 dark:border-[#1e2f4d] dark:bg-[#17233a] dark:text-slate-300">
                       Enter
                     </kbd>{' '}
-                    để gửi · Nhấn vào thanh công cụ phía trên câu trả lời để xem chi tiết Input/Output của Agent.
+                    để gửi ·{' '}
+                    <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 font-mono text-[10px] text-slate-600 dark:border-[#1e2f4d] dark:bg-[#17233a] dark:text-slate-300">
+                      Shift + Enter
+                    </kbd>{' '}
+                    để xuống dòng.
                   </>
                 )}
               </p>
